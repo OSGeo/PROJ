@@ -37,7 +37,10 @@
 #define _GNU_SOURCE
 #endif
 
+#include <iostream>
+
 #include <errno.h>
+#include <libgen.h>
 #include <stdlib.h>
 
 #include <algorithm>
@@ -1398,9 +1401,9 @@ static bool is_rel_or_absolute_filename(const char *name) {
 
 // ---------------------------------------------------------------------------
 
+// Windows version
+#if defined(_WIN32)
 static std::string pj_get_relative_share_proj_internal_no_check() {
-#if defined(_WIN32) || defined(HAVE_LIBDL)
-#ifdef _WIN32
     HMODULE hm = NULL;
 #if !UWP
     if (GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
@@ -1408,76 +1411,60 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
                           (LPCSTR)&pj_get_relative_share_proj, &hm) == 0) {
         return std::string();
     }
+#else
+    return std::string();
 #endif // UWP
 
     DWORD path_size = 1024;
 
     std::wstring wout;
-    for (;;) {
-        wout.clear();
+    again:
         wout.resize(path_size);
         DWORD result = GetModuleFileNameW(hm, &wout[0], path_size - 1);
-        DWORD last_error = GetLastError();
-
-        if (result == 0) {
+        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER)
+            || result == 0) {
             return std::string();
         } else if (result == path_size - 1) {
-            if (ERROR_INSUFFICIENT_BUFFER != last_error) {
-                return std::string();
-            }
             path_size = path_size * 2;
-        } else {
-            break;
+            goto again;
         }
     }
+
     wout.resize(wcslen(wout.c_str()));
-    std::string out = NS_PROJ::WStringToUTF8(wout);
-    constexpr char dir_sep = '\\';
-#else
+    std::string tmp = NS_PROJ::WStringToUTF8(wout);
+
+    // Extract directory and add "../share/proj"
+    PathRemoveFileSpec(tmp.data());
+    std::string out = tmp.data();  // Treat tmp as a C string since we might have mucked with it.
+    out += "/../share/proj";
+    return out;
+}
+
+
+#elif defined(HAVE_LIBDL)  // Linux and friends
+static std::string pj_get_relative_share_proj_internal_no_check() {
     Dl_info info;
+    // Testing shows dladdr to return the executable image on both OSX and Linux
     if (!dladdr((void *)pj_get_relative_share_proj, &info)) {
         return std::string();
     }
     std::string out(info.dli_fname);
-    constexpr char dir_sep = '/';
-    // "optimization" for cmake builds where RUNPATH is set to ${prefix}/lib
-    out = replaceAll(out, "/bin/../", "/");
-#ifdef __linux
-    // If we get a filename without any path, this is most likely a static
-    // binary. Resolve the executable name
-    if (out.find(dir_sep) == std::string::npos) {
-        constexpr size_t BUFFER_SIZE = 1024;
-        std::vector<char> path(BUFFER_SIZE + 1);
-        ssize_t nResultLen = readlink("/proc/self/exe", &path[0], BUFFER_SIZE);
-        if (nResultLen >= 0 && static_cast<size_t>(nResultLen) < BUFFER_SIZE) {
-            out.assign(path.data(), static_cast<size_t>(nResultLen));
-        }
-    }
-#endif
-    if (starts_with(out, "./"))
-        out = out.substr(2);
-#endif
-    auto pos = out.find_last_of(dir_sep);
-    if (pos == std::string::npos) {
-        // The initial path was something like libproj.so"
-        out = "../share/proj";
+
+    if (out.empty())
         return out;
-    }
-    out.resize(pos);
-    pos = out.find_last_of(dir_sep);
-    if (pos == std::string::npos) {
-        // The initial path was something like bin/libproj.so"
-        out = "share/proj";
-        return out;
-    }
-    out.resize(pos);
-    // The initial path was something like foo/bin/libproj.so"
-    out += "/share/proj";
-    return out;
-#else
-    return std::string();
-#endif
+
+    // Extract directory and add "../share/proj"
+std::cerr << "DLAddr path = " << out << "!\n";
+std::cerr << "Path to proj dir = " << (std::string(dirname(out.data())) + "/../share/proj") <<
+    "!\n";
+    return std::string(dirname(out.data())) + "../share/proj";
 }
+
+#else // Not windows and no LIBDL
+static std::string pj_get_relative_share_proj_internal_no_check() {
+    return std::string();
+}
+#endif
 
 static std::string
 pj_get_relative_share_proj_internal_check_exists(PJ_CONTEXT *ctx) {
