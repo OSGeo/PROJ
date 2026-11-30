@@ -37,8 +37,6 @@
 #define _GNU_SOURCE
 #endif
 
-#include <iostream>
-
 #include <errno.h>
 #include <libgen.h>
 #include <stdlib.h>
@@ -1454,10 +1452,7 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
         return out;
 
     // Extract directory and add "../share/proj"
-std::cerr << "DLAddr path = " << out << "!\n";
-std::cerr << "Path to proj dir = " << (std::string(dirname(out.data())) + "/../share/proj") <<
-    "!\n";
-    return std::string(dirname(out.data())) + "../share/proj";
+    return std::string(dirname(out.data())) + "/../share/proj";
 }
 
 #else // Not windows and no LIBDL
