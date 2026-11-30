@@ -2644,11 +2644,13 @@ static SingleOperationNNPtr createPROJBased(
     const crs::CRSNNPtr &sourceCRS, const crs::CRSNNPtr &targetCRS,
     const crs::CRSPtr &interpolationCRS,
     const std::vector<metadata::PositionalAccuracyNNPtr> &accuracies,
-    bool hasBallparkTransformation) {
+    bool hasBallparkTransformation,
+    const std::vector<CoordinateOperationNNPtr> &constituentOperations) {
     return util::nn_static_pointer_cast<SingleOperation>(
         PROJBasedOperation::create(properties, projExportable, false, sourceCRS,
                                    targetCRS, interpolationCRS, accuracies,
-                                   hasBallparkTransformation));
+                                   hasBallparkTransformation,
+                                   constituentOperations));
 }
 
 // ---------------------------------------------------------------------------
@@ -2668,7 +2670,7 @@ createGeodToGeodPROJBased(const crs::CRSNNPtr &geodSrc,
             .set(common::ObjectUsage::DOMAIN_OF_VALIDITY_KEY,
                  metadata::Extent::WORLD);
     return createPROJBased(properties, exportable, geodSrc, geodDst, nullptr,
-                           {}, false);
+                           {}, false, {});
 }
 
 // ---------------------------------------------------------------------------
@@ -2758,7 +2760,8 @@ static CoordinateOperationNNPtr createHorizVerticalPROJBased(
         }
         return createPROJBased(properties, exportable, sourceCRS, targetCRS,
                                nullptr, accuracies,
-                               verticalTransform->hasBallparkTransformation());
+                               verticalTransform->hasBallparkTransformation(),
+                               {verticalTransform});
     } else {
         bool emptyIntersection = false;
         auto ops = std::vector<CoordinateOperationNNPtr>{horizTransform,
@@ -2794,7 +2797,8 @@ static CoordinateOperationNNPtr createHorizVerticalPROJBased(
         return createPROJBased(
             properties, exportable, sourceCRS, targetCRS, nullptr, accuracies,
             horizTransform->hasBallparkTransformation() ||
-                verticalTransform->hasBallparkTransformation());
+                verticalTransform->hasBallparkTransformation(),
+            ops);
     }
 }
 
@@ -2884,7 +2888,7 @@ static CoordinateOperationNNPtr createHorizVerticalHorizPROJBased(
     }
 
     return createPROJBased(properties, exportable, sourceCRS, targetCRS,
-                           nullptr, accuracies, hasBallparkTransformation);
+                           nullptr, accuracies, hasBallparkTransformation, ops);
 }
 
 // ---------------------------------------------------------------------------
@@ -2918,7 +2922,8 @@ static CoordinateOperationNNPtr createHorizNullVerticalPROJBased(
     }
 
     return createPROJBased(properties, exportable, sourceCRS, targetCRS,
-                           nullptr, {}, /*hasBallparkTransformation=*/true);
+                           nullptr, {}, /*hasBallparkTransformation=*/true,
+                           ops);
 }
 
 //! @endcond
