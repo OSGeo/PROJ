@@ -1416,16 +1416,15 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
     DWORD path_size = 1024;
 
     std::wstring wout;
+
     again:
-        wout.resize(path_size);
-        DWORD result = GetModuleFileNameW(hm, &wout[0], path_size - 1);
-        if (GetLastError() == ERROR_INSUFFICIENT_BUFFER)
-            || result == 0) {
-            return std::string();
-        } else if (result == path_size - 1) {
-            path_size = path_size * 2;
-            goto again;
-        }
+    wout.resize(path_size);
+    DWORD result = GetModuleFileNameW(hm, &wout[0], path_size - 1);
+    if (result == 0)
+        return std::string();
+    else if (result == path_size - 1) {  // May not have enough space -- allocate larger.
+        path_size = path_size * 2;
+        goto again;
     }
 
     wout.resize(wcslen(wout.c_str()));
