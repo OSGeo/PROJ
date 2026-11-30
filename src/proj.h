@@ -1548,6 +1548,13 @@ PJ PROJ_DLL *proj_concatoperation_get_step(PJ_CONTEXT *ctx,
                                            const PJ *concatoperation,
                                            int i_step);
 
+int PROJ_DLL proj_coordoperation_get_constituent_count(
+    PJ_CONTEXT *ctx, const PJ *coordoperation);
+
+PJ PROJ_DLL *proj_coordoperation_get_constituent(PJ_CONTEXT *ctx,
+                                                 const PJ *coordoperation,
+                                                 int index);
+
 PJ PROJ_DLL *proj_coordinate_metadata_create(PJ_CONTEXT *ctx, const PJ *crs,
                                              double epoch);
 

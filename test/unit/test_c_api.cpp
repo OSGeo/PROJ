@@ -4780,6 +4780,244 @@ TEST_F(CApi, proj_concatoperation_get_step) {
 
 // ---------------------------------------------------------------------------
 
+TEST_F(CApi, proj_coordoperation_get_constituent) {
+    // Test on an object that is not a coordinate operation
+    {
+        auto crs = proj_create_from_database(m_ctxt, "EPSG", "4326",
+                                             PJ_CATEGORY_CRS, false, nullptr);
+        ObjectKeeper keeper(crs);
+        ASSERT_NE(crs, nullptr);
+
+        EXPECT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, crs), 0);
+        EXPECT_EQ(proj_coordoperation_get_constituent(m_ctxt, crs, 0), nullptr);
+    }
+    // Test on an operation that is not a PROJ-based one
+    {
+        auto co = proj_create_from_database(m_ctxt, "EPSG", "8048",
+                                            PJ_CATEGORY_COORDINATE_OPERATION,
+                                            false, nullptr);
+        ObjectKeeper keeper(co);
+        ASSERT_NE(co, nullptr);
+
+        EXPECT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, co), 0);
+        EXPECT_EQ(proj_coordoperation_get_constituent(m_ctxt, co, 0), nullptr);
+    }
+
+    auto ctxt = proj_create_operation_factory_context(m_ctxt, nullptr);
+    ASSERT_NE(ctxt, nullptr);
+    ContextKeeper keeper_ctxt(ctxt);
+
+    proj_operation_factory_context_set_spatial_criterion(
+        m_ctxt, ctxt, PROJ_SPATIAL_CRITERION_PARTIAL_INTERSECTION);
+
+    proj_operation_factory_context_set_grid_availability_use(
+        m_ctxt, ctxt, PROJ_GRID_AVAILABILITY_IGNORED);
+
+    const auto checkConstituent = [this](const PJ *op, int index,
+                                         const char *expectedName,
+                                         const char *expectedCode) {
+        auto constituent =
+            proj_coordoperation_get_constituent(m_ctxt, op, index);
+        ObjectKeeper keeper_constituent(constituent);
+        ASSERT_NE(constituent, nullptr);
+        EXPECT_EQ(std::string(proj_get_name(constituent)), expectedName);
+        const char *code = proj_get_id_code(constituent, 0);
+        if (!expectedCode) {
+            EXPECT_EQ(code, nullptr);
+            return;
+        }
+        const char *authName = proj_get_id_auth_name(constituent, 0);
+        ASSERT_NE(authName, nullptr);
+        EXPECT_NE(std::string(authName).find("EPSG"), std::string::npos)
+            << authName;
+        ASSERT_NE(code, nullptr);
+        EXPECT_EQ(std::string(code), expectedCode);
+    };
+
+    // Test on a horizontal + vertical transformation
+    {
+        // OSGB36 / British National Grid + ODN height
+        auto source_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "7405", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(source_crs, nullptr);
+        ObjectKeeper keeper_source_crs(source_crs);
+
+        // ETRS89 (3D)
+        auto target_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "4937", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(target_crs, nullptr);
+        ObjectKeeper keeper_target_crs(target_crs);
+
+        auto res = proj_create_operations(m_ctxt, source_crs, target_crs, ctxt);
+        ASSERT_NE(res, nullptr);
+        ObjListKeeper keeper_res(res);
+
+        ASSERT_GT(proj_list_get_count(res), 0);
+
+        auto op = proj_list_get(m_ctxt, res, 0);
+        ASSERT_NE(op, nullptr);
+        ObjectKeeper keeper_op(op);
+
+        EXPECT_EQ(std::string(proj_get_name(op)),
+                  "Inverse of British National Grid + "
+                  "OSGB36 to ETRS89-GBR [OSNet v2009] (2) + "
+                  "Inverse of ETRS89-GBR [OSNet v2009] to ODN height (2)");
+        ASSERT_EQ(proj_get_type(op), PJ_TYPE_CONCATENATED_OPERATION);
+        EXPECT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, op), 0);
+        ASSERT_EQ(proj_concatoperation_get_step_count(m_ctxt, op), 2);
+
+        auto step = proj_concatoperation_get_step(m_ctxt, op, 1);
+        ASSERT_NE(step, nullptr);
+        ObjectKeeper keeper_step(step);
+
+        ASSERT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, step), 2);
+
+        EXPECT_EQ(proj_coordoperation_get_constituent(m_ctxt, step, -1),
+                  nullptr);
+        EXPECT_EQ(proj_coordoperation_get_constituent(m_ctxt, step, 2),
+                  nullptr);
+
+        checkConstituent(step, 0, "OSGB36 to ETRS89-GBR [OSNet v2009] (2)",
+                         "11509");
+        checkConstituent(
+            step, 1, "Inverse of ETRS89-GBR [OSNet v2009] to ODN height (2)",
+            "11879");
+
+        // The constituents of the inverse operation are the inverse of the
+        // constituents, in reverse order
+        auto inv_step = proj_coordoperation_create_inverse(m_ctxt, step);
+        ASSERT_NE(inv_step, nullptr);
+        ObjectKeeper keeper_inv_step(inv_step);
+
+        ASSERT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, inv_step),
+                  2);
+        checkConstituent(inv_step, 0,
+                         "ETRS89-GBR [OSNet v2009] to ODN height (2)", "11879");
+        checkConstituent(inv_step, 1,
+                         "Inverse of OSGB36 to ETRS89-GBR [OSNet v2009] (2)",
+                         "11509");
+    }
+    // Test on a vertical transformation without horizontal transformation
+    {
+        // WGS 84 (3D)
+        auto source_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "4979", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(source_crs, nullptr);
+        ObjectKeeper keeper_source_crs(source_crs);
+
+        // WGS 84 + EGM96 height
+        auto target_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "9707", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(target_crs, nullptr);
+        ObjectKeeper keeper_target_crs(target_crs);
+
+        auto res = proj_create_operations(m_ctxt, source_crs, target_crs, ctxt);
+        ASSERT_NE(res, nullptr);
+        ObjListKeeper keeper_res(res);
+
+        ASSERT_GT(proj_list_get_count(res), 0);
+
+        auto op = proj_list_get(m_ctxt, res, 0);
+        ASSERT_NE(op, nullptr);
+        ObjectKeeper keeper_op(op);
+
+        EXPECT_EQ(std::string(proj_get_name(op)), "WGS 84 to EGM96 height (1)");
+        ASSERT_NE(proj_get_type(op), PJ_TYPE_CONCATENATED_OPERATION);
+        EXPECT_EQ(proj_get_id_code(op, 0), nullptr);
+
+        ASSERT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, op), 1);
+        checkConstituent(op, 0, "WGS 84 to EGM96 height (1)", "10084");
+    }
+    // Test on a vertical transformation applied between a horizontal
+    // transformation and its inverse, which the operation name does not list
+    {
+        // Amersfoort / RD New + NAP height
+        auto source_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "7415", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(source_crs, nullptr);
+        ObjectKeeper keeper_source_crs(source_crs);
+
+        // Amersfoort
+        auto target_crs_2D = proj_create_from_database(
+            m_ctxt, "EPSG", "4289", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(target_crs_2D, nullptr);
+        ObjectKeeper keeper_target_crs_2D(target_crs_2D);
+
+        auto target_crs =
+            proj_crs_promote_to_3D(m_ctxt, nullptr, target_crs_2D);
+        ASSERT_NE(target_crs, nullptr);
+        ObjectKeeper keeper_target_crs(target_crs);
+
+        auto res = proj_create_operations(m_ctxt, source_crs, target_crs, ctxt);
+        ASSERT_NE(res, nullptr);
+        ObjListKeeper keeper_res(res);
+
+        ASSERT_GT(proj_list_get_count(res), 0);
+
+        auto op = proj_list_get(m_ctxt, res, 0);
+        ASSERT_NE(op, nullptr);
+        ObjectKeeper keeper_op(op);
+
+        ASSERT_EQ(proj_get_type(op), PJ_TYPE_CONCATENATED_OPERATION);
+        ASSERT_EQ(proj_concatoperation_get_step_count(m_ctxt, op), 2);
+
+        auto step = proj_concatoperation_get_step(m_ctxt, op, 1);
+        ASSERT_NE(step, nullptr);
+        ObjectKeeper keeper_step(step);
+
+        EXPECT_EQ(std::string(proj_get_name(step)),
+                  "Inverse of ETRS89-NLD [AGRS2010] to NAP height (2) using "
+                  "Amersfoort to ETRS89-NLD [AGRS2010] (8)");
+
+        ASSERT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, step), 3);
+        checkConstituent(step, 0, "Amersfoort to ETRS89-NLD [AGRS2010] (8)",
+                         "11480");
+        checkConstituent(step, 1,
+                         "Inverse of ETRS89-NLD [AGRS2010] to NAP height (2)",
+                         "11482");
+        checkConstituent(step, 2,
+                         "Inverse of Amersfoort to ETRS89-NLD [AGRS2010] (8)",
+                         "11480");
+    }
+    // Test on a horizontal transformation + ballpark vertical transformation,
+    // the latter having no identifier
+    {
+        // ETRS89 + MSL height
+        auto source_crs = proj_create(m_ctxt, "EPSG:4258+5714");
+        ASSERT_NE(source_crs, nullptr);
+        ObjectKeeper keeper_source_crs(source_crs);
+
+        // WGS 84 (3D)
+        auto target_crs = proj_create_from_database(
+            m_ctxt, "EPSG", "4979", PJ_CATEGORY_CRS, false, nullptr);
+        ASSERT_NE(target_crs, nullptr);
+        ObjectKeeper keeper_target_crs(target_crs);
+
+        auto res = proj_create_operations(m_ctxt, source_crs, target_crs, ctxt);
+        ASSERT_NE(res, nullptr);
+        ObjListKeeper keeper_res(res);
+
+        ASSERT_EQ(proj_list_get_count(res), 4);
+
+        auto op = proj_list_get(m_ctxt, res, 2);
+        ASSERT_NE(op, nullptr);
+        ObjectKeeper keeper_op(op);
+
+        const std::string ballparkVerticalName(
+            "Transformation from MSL height to WGS 84 (ballpark vertical "
+            "transformation, without ellipsoid height to vertical height "
+            "correction)");
+        EXPECT_EQ(std::string(proj_get_name(op)),
+                  "ETRS89 to WGS 84 (1) + " + ballparkVerticalName);
+
+        ASSERT_EQ(proj_coordoperation_get_constituent_count(m_ctxt, op), 2);
+        checkConstituent(op, 0, "ETRS89 to WGS 84 (1)", "1149");
+        checkConstituent(op, 1, ballparkVerticalName.c_str(), nullptr);
+    }
+}
+
+// ---------------------------------------------------------------------------
+
 TEST_F(CApi, proj_as_projjson) {
     auto obj = proj_create(
         m_ctxt,
