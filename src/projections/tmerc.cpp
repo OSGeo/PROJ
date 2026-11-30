@@ -10,7 +10,6 @@
  * slower, but more accurate implementation.
  */
 
-#include <cmath>
 #include <errno.h>
 #include <math.h>
 
@@ -184,7 +183,7 @@ static PJ_LP tmerc_spherical_inv(PJ_XY xy, PJ *P) {
     const auto *Q = &(static_cast<struct tmerc_data *>(P->opaque)->approx);
 
     const double g = sinh(xy.x / Q->esp);
-    if (std::isinf(g)) {
+    if (isinf(g)) {
         proj_errno_set(P, PROJ_ERR_COORD_TRANSFM_OUTSIDE_PROJECTION_DOMAIN);
         return proj_coord_error().lp;
     }
