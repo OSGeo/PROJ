@@ -630,6 +630,38 @@ TEST(factory, AuthorityFactory_createGeodeticCRS_geocentric) {
 
 // ---------------------------------------------------------------------------
 
+TEST(factory, AuthorityFactory_createGeodeticCRS_after_ensemble_as_datum) {
+    // A CRS must remain based on its datum ensemble, whatever has been
+    // instantiated before in the same database context.
+    const auto checkCRSOnEnsemble = [](const DatabaseContextNNPtr &dbContext) {
+        auto factory = AuthorityFactory::create(dbContext, "EPSG");
+        auto crs = factory->createGeodeticCRS("4258"); // ETRS89
+        EXPECT_TRUE(crs->datum() == nullptr);
+        ASSERT_TRUE(crs->datumEnsemble() != nullptr);
+        EXPECT_EQ(crs->datumEnsemble()->nameStr(),
+                  "European Terrestrial Reference System 1989 ensemble");
+        // ETRS89 / UTM zone 32N
+        auto baseCRS = factory->createProjectedCRS("25832")->baseCRS();
+        EXPECT_TRUE(baseCRS->datum() == nullptr);
+        EXPECT_TRUE(baseCRS->datumEnsemble() != nullptr);
+    };
+
+    {
+        // Datum ensemble instantiated as a datum
+        auto dbContext = DatabaseContext::create();
+        auto factory = AuthorityFactory::create(dbContext, "EPSG");
+        EXPECT_EQ(factory->createGeodeticDatum("6258")->nameStr(),
+                  "European Terrestrial Reference System 1989");
+        checkCRSOnEnsemble(dbContext);
+        // And the datum is still available once the ensemble is cached
+        EXPECT_EQ(factory->createGeodeticDatum("6258")->nameStr(),
+                  "European Terrestrial Reference System 1989");
+        checkCRSOnEnsemble(dbContext);
+    }
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(factory, AuthorityFactory_createGeographicCRS) {
     auto factory = AuthorityFactory::create(DatabaseContext::create(), "EPSG");
     auto crs = factory->createGeographicCRS("4979");
