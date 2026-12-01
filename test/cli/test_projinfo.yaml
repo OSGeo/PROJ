@@ -1819,7 +1819,7 @@ tests:
   out: |
     EPSG:8449 "NAD83(FBN)" [deprecated]
 - args: --list-crs projected --bbox -100,40,-90,41 --spatial-test intersects
-  grep: (2011).*Missouri East|York
+  grep: (2011).*Missouri East|Washington
   sort:
   out: EPSG:6512 "NAD83(2011) / Missouri East"
 - comment: Test case where --area has several matches

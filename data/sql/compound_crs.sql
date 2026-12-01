@@ -1168,3 +1168,5 @@ INSERT INTO "compound_crs" VALUES('EPSG','20038','NAD83(CSRS)v3 + CGVD2013a(1997
 INSERT INTO "usage" VALUES('EPSG','18314','compound_crs','EPSG','20038','EPSG','1061','EPSG','1026');
 INSERT INTO "compound_crs" VALUES('EPSG','20043','SRGI2013 + INAGeoid2020 v2 height',NULL,'EPSG','9470','EPSG','20036',0);
 INSERT INTO "usage" VALUES('EPSG','18441','compound_crs','EPSG','20043','EPSG','1122','EPSG','1026');
+INSERT INTO "compound_crs" VALUES('EPSG','26006','RGM04 / UTM zone 38S + Mayotte 1950 height',NULL,'EPSG','4471','EPSG','5793',0);
+INSERT INTO "usage" VALUES('EPSG','31030','compound_crs','EPSG','26006','EPSG','3340','EPSG','1178');

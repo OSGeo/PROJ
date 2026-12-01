@@ -185,7 +185,7 @@ INSERT INTO "usage" VALUES('EPSG','3031','geodetic_crs','EPSG','4146','EPSG','33
 INSERT INTO "geodetic_crs" VALUES('EPSG','4147','Hanoi 1972','Replaces use of Indian 1960. Replaced by VN-2000 (CRS code 4756).','geographic 2D','EPSG','6422','EPSG','6147',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3032','geodetic_crs','EPSG','4147','EPSG','3328','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4148','Hartebeesthoek94','Replaces Cape (code 4222) from 1999.','geographic 2D','EPSG','6422','EPSG','6148',NULL,0);
-INSERT INTO "usage" VALUES('EPSG','3033','geodetic_crs','EPSG','4148','EPSG','4540','EPSG','1183');
+INSERT INTO "usage" VALUES('EPSG','3033','geodetic_crs','EPSG','4148','EPSG','3309','EPSG','1183');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4149','CH1903','Replaced by CH1903+.','geographic 2D','EPSG','6422','EPSG','6149',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3034','geodetic_crs','EPSG','4149','EPSG','1286','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4150','CH1903+','Replaces CH1903.','geographic 2D','EPSG','6422','EPSG','6150',NULL,0);
@@ -260,7 +260,7 @@ INSERT INTO "geodetic_crs" VALUES('EPSG','4185','Madeira 1936','','geographic 2D
 INSERT INTO "usage" VALUES('EPSG','3069','geodetic_crs','EPSG','4185','EPSG','1314','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4188','OSNI 1952','Replaced by 1975 Mapping Adjustment alias TM75. See CRS code 4300.','geographic 2D','EPSG','6422','EPSG','6188',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3070','geodetic_crs','EPSG','4188','EPSG','2530','EPSG','1027');
-INSERT INTO "geodetic_crs" VALUES('EPSG','4189','REGVEN','Densification in Venezuela of SIRGAS.','geographic 2D','EPSG','6422','EPSG','6189',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','4189','SIRGAS-REGVEN','Densification in Venezuela of SIRGAS 1995.','geographic 2D','EPSG','6422','EPSG','6189',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3071','geodetic_crs','EPSG','4189','EPSG','1251','EPSG','1183');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4190','POSGAR 98','Densification in Argentina of SIRGAS 1995. Until May 2009 replaced POSGAR 94 for many practical purposes (but not as the legal system). POSGAR 94 was officially replaced by POSGAR 2007 in May 2009.','geographic 2D','EPSG','6422','EPSG','6190',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3072','geodetic_crs','EPSG','4190','EPSG','1033','EPSG','1183');
@@ -1157,9 +1157,9 @@ INSERT INTO "usage" VALUES('EPSG','3738','geodetic_crs','EPSG','4938','EPSG','41
 INSERT INTO "geodetic_crs" VALUES('EPSG','4939','GDA94','','geographic 3D','EPSG','6423','EPSG','6283',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3739','geodetic_crs','EPSG','4939','EPSG','4177','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4940','Hartebeesthoek94','','geocentric','EPSG','6500','EPSG','6148',NULL,0);
-INSERT INTO "usage" VALUES('EPSG','3740','geodetic_crs','EPSG','4940','EPSG','4540','EPSG','1027');
+INSERT INTO "usage" VALUES('EPSG','3740','geodetic_crs','EPSG','4940','EPSG','3309','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4941','Hartebeesthoek94','','geographic 3D','EPSG','6423','EPSG','6148',NULL,0);
-INSERT INTO "usage" VALUES('EPSG','3741','geodetic_crs','EPSG','4941','EPSG','4540','EPSG','1027');
+INSERT INTO "usage" VALUES('EPSG','3741','geodetic_crs','EPSG','4941','EPSG','3309','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4942','ETRS89-IRE [ETRF2000]','','geocentric','EPSG','6500','EPSG','6173',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3742','geodetic_crs','EPSG','4942','EPSG','1305','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4943','ETRS89-IRE [ETRF2000]','','geographic 3D','EPSG','6423','EPSG','6173',NULL,0);
@@ -1200,9 +1200,9 @@ INSERT INTO "geodetic_crs" VALUES('EPSG','4960','POSGAR 98','Densification in Ar
 INSERT INTO "usage" VALUES('EPSG','3760','geodetic_crs','EPSG','4960','EPSG','1033','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4961','POSGAR 98','Densification in Argentina of SIRGAS 1995. Until May 2009 replaced POSGAR 94 for many practical purposes (but not as the legal system). POSGAR 94 was officially replaced by POSGAR 2007 in May 2009.','geographic 3D','EPSG','6423','EPSG','6190',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3761','geodetic_crs','EPSG','4961','EPSG','1033','EPSG','1027');
-INSERT INTO "geodetic_crs" VALUES('EPSG','4962','REGVEN','Densification in Venezuela of SIRGAS.','geocentric','EPSG','6500','EPSG','6189',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','4962','SIRGAS-REGVEN','Densification in Venezuela of SIRGAS 1995.','geocentric','EPSG','6500','EPSG','6189',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3762','geodetic_crs','EPSG','4962','EPSG','1251','EPSG','1027');
-INSERT INTO "geodetic_crs" VALUES('EPSG','4963','REGVEN','Densification in Venezuela of SIRGAS.','geographic 3D','EPSG','6423','EPSG','6189',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','4963','SIRGAS-REGVEN','Densification in Venezuela of SIRGAS 1995.','geographic 3D','EPSG','6423','EPSG','6189',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3763','geodetic_crs','EPSG','4963','EPSG','1251','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','4964','ETRS89-FRA [RGF93 v1]','Replaced by ETRS89-FRA [RGF93 v2] (CRS code 9775) from 2010-06-18.','geocentric','EPSG','6500','EPSG','6171',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','3764','geodetic_crs','EPSG','4964','EPSG','1096','EPSG','1027');
@@ -1620,11 +1620,11 @@ INSERT INTO "geodetic_crs" VALUES('EPSG','7880','St. Helena Tritan','Closely ali
 INSERT INTO "usage" VALUES('EPSG','5522','geodetic_crs','EPSG','7880','EPSG','3183','EPSG','1146');
 INSERT INTO "geodetic_crs" VALUES('EPSG','7881','St. Helena Tritan','Replaced by SHGD2015 (CRS code 7886) from 2015.','geographic 2D','EPSG','6422','EPSG','1173',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','5523','geodetic_crs','EPSG','7881','EPSG','3183','EPSG','1183');
-INSERT INTO "geodetic_crs" VALUES('EPSG','7884','SHGD2015','','geocentric','EPSG','6500','EPSG','1174',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','7884','SHGD2015','Replaces St. Helena Tritan (code 7879) from 2015.','geocentric','EPSG','6500','EPSG','1174',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','5526','geodetic_crs','EPSG','7884','EPSG','3183','EPSG','1146');
-INSERT INTO "geodetic_crs" VALUES('EPSG','7885','SHGD2015','Closely aligned to SHGD2015 (CRS code xxxx) with difference attributable to different reference epoch and 10 cm difference in ellipsoid height.','geographic 3D','EPSG','6423','EPSG','1174',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','7885','SHGD2015','Replaces St. Helena Tritan (code 7880) from 2015.','geographic 3D','EPSG','6423','EPSG','1174',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','5527','geodetic_crs','EPSG','7885','EPSG','3183','EPSG','1146');
-INSERT INTO "geodetic_crs" VALUES('EPSG','7886','SHGD2015','','geographic 2D','EPSG','6422','EPSG','1174',NULL,0);
+INSERT INTO "geodetic_crs" VALUES('EPSG','7886','SHGD2015','Replaces Astro DOS 71 (code 4710) and St. Helena Tritan (code 7880) from 2015.','geographic 2D','EPSG','6422','EPSG','1174',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','5528','geodetic_crs','EPSG','7886','EPSG','3183','EPSG','1183');
 INSERT INTO "geodetic_crs" VALUES('EPSG','7900','ITRF88','Replaced by ITRF89 (code 7901).','geographic 3D','EPSG','6423','EPSG','6647',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','5534','geodetic_crs','EPSG','7900','EPSG','1262','EPSG','1027');
@@ -2656,6 +2656,12 @@ INSERT INTO "geodetic_crs" VALUES('EPSG','12286','GDM2020','','geographic 3D','E
 INSERT INTO "usage" VALUES('EPSG','29395','geodetic_crs','EPSG','12286','EPSG','1151','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','12287','GDM2020','','geographic 2D','EPSG','6422','EPSG','1471',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','27246','geodetic_crs','EPSG','12287','EPSG','1151','EPSG','1183');
+INSERT INTO "geodetic_crs" VALUES('EPSG','12521','GGD2015','','geocentric','EPSG','6500','EPSG','1474',NULL,0);
+INSERT INTO "usage" VALUES('EPSG','32198','geodetic_crs','EPSG','12521','EPSG','1114','EPSG','1026');
+INSERT INTO "geodetic_crs" VALUES('EPSG','12522','GGD2015','','geographic 3D','EPSG','6423','EPSG','1474',NULL,0);
+INSERT INTO "usage" VALUES('EPSG','32197','geodetic_crs','EPSG','12522','EPSG','1114','EPSG','1026');
+INSERT INTO "geodetic_crs" VALUES('EPSG','12523','GGD2015','','geographic 2D','EPSG','6422','EPSG','1474',NULL,0);
+INSERT INTO "usage" VALUES('EPSG','32196','geodetic_crs','EPSG','12523','EPSG','1114','EPSG','1026');
 INSERT INTO "geodetic_crs" VALUES('EPSG','20033','MWC18-IRF','Intermediate CRS created in 2022 to assist the emulation of the ETRS89 / MWC18 SnakeGrid projected CRS through transformation ETRS89-GBR [OSNet v2009] to MWC18 (1) (code 10108) used in conjunction with the MWC18-TM map projection (code 10127).','geographic 2D','EPSG','6422','EPSG','1324',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','18335','geodetic_crs','EPSG','20033','EPSG','4666','EPSG','1141');
 INSERT INTO "geodetic_crs" VALUES('EPSG','20039','SIRGAS-Chile 2021','Densification of SIRGAS-CON within Chile at epoch 2021.00. Replaces SIRGAS-Chile 2016 (CRS code 9151) and replaced by SIRGAS-Chile 2025 (CRS code 11471) due to significant tectonic deformation.','geocentric','EPSG','6500','EPSG','1327',NULL,0);
@@ -2670,3 +2676,7 @@ INSERT INTO "geodetic_crs" VALUES('EPSG','20045','MAGNA-SIRGAS 2018','','geograp
 INSERT INTO "usage" VALUES('EPSG','19039','geodetic_crs','EPSG','20045','EPSG','1070','EPSG','1027');
 INSERT INTO "geodetic_crs" VALUES('EPSG','20046','MAGNA-SIRGAS 2018','Replaces MAGNA-SIRGAS (CRS code 4686) for high accuracy purposes. Change is approximately 0.31m in latitude, 0.02m in longitude. For mapping and cadastral purposes considered equivalent.','geographic 2D','EPSG','6422','EPSG','1329',NULL,0);
 INSERT INTO "usage" VALUES('EPSG','18485','geodetic_crs','EPSG','20046','EPSG','1070','EPSG','1183');
+INSERT INTO "geodetic_crs" VALUES('EPSG','26010','SVY21','','geocentric','EPSG','6500','EPSG','6757',NULL,0);
+INSERT INTO "usage" VALUES('EPSG','32239','geodetic_crs','EPSG','26010','EPSG','1210','EPSG','1027');
+INSERT INTO "geodetic_crs" VALUES('EPSG','26011','SVY21','','geographic 3D','EPSG','6423','EPSG','6757',NULL,0);
+INSERT INTO "usage" VALUES('EPSG','32230','geodetic_crs','EPSG','26011','EPSG','1210','EPSG','1027');
