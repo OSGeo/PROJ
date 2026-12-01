@@ -878,6 +878,103 @@ TEST(gie, proj_factors) {
             << factors.areal_scale;
         proj_destroy(P);
     }
+
+    // Test with a derived projected CRS with northing, easting axes, built
+    // with the 3D affine method, so its pipeline ends with an axis swap
+    {
+        PJ_COORD c;
+        c.lp.lam = proj_torad(9);
+        c.lp.phi = proj_torad(0);
+
+        const char *wkt =
+            "DERIVEDPROJCRS[\"Local CRS based on UTM zone 32N, northing "
+            "first\",\n"
+            "    BASEPROJCRS[\"UTM zone 32N, northing first\",\n"
+            "        BASEGEOGCRS[\"ETRS89\",\n"
+            "            DATUM[\"European Terrestrial Reference System "
+            "1989\",\n"
+            "                ELLIPSOID[\"GRS 1980\",6378137,298.257222101,\n"
+            "                    LENGTHUNIT[\"metre\",1]]],\n"
+            "            PRIMEM[\"Greenwich\",0,\n"
+            "                ANGLEUNIT[\"degree\",0.0174532925199433]]],\n"
+            "        CONVERSION[\"UTM zone 32N\",\n"
+            "            METHOD[\"Transverse Mercator\",\n"
+            "                ID[\"EPSG\",9807]],\n"
+            "            PARAMETER[\"Latitude of natural origin\",0,\n"
+            "                ANGLEUNIT[\"degree\",0.0174532925199433],\n"
+            "                ID[\"EPSG\",8801]],\n"
+            "            PARAMETER[\"Longitude of natural origin\",9,\n"
+            "                ANGLEUNIT[\"degree\",0.0174532925199433],\n"
+            "                ID[\"EPSG\",8802]],\n"
+            "            PARAMETER[\"Scale factor at natural origin\",0.9996,\n"
+            "                SCALEUNIT[\"unity\",1],\n"
+            "                ID[\"EPSG\",8805]],\n"
+            "            PARAMETER[\"False easting\",500000,\n"
+            "                LENGTHUNIT[\"metre\",1],\n"
+            "                ID[\"EPSG\",8806]],\n"
+            "            PARAMETER[\"False northing\",0,\n"
+            "                LENGTHUNIT[\"metre\",1],\n"
+            "                ID[\"EPSG\",8807]]]],\n"
+            "    DERIVINGCONVERSION[\"Affine transformation to local CRS\",\n"
+            "        METHOD[\"3D Affine parametric transformation\"],\n"
+            "        PARAMETER[\"A0\",0,\n"
+            "            LENGTHUNIT[\"metre\",1],\n"
+            "            ID[\"EPSG\",8623]],\n"
+            "        PARAMETER[\"A1\",1,\n"
+            "            SCALEUNIT[\"unity\",1],\n"
+            "            ID[\"EPSG\",8624]],\n"
+            "        PARAMETER[\"A2\",0,\n"
+            "            SCALEUNIT[\"unity\",1],\n"
+            "            ID[\"EPSG\",8625]],\n"
+            "        PARAMETER[\"A3\",0,\n"
+            "            SCALEUNIT[\"unity\",1,\n"
+            "                ID[\"EPSG\",9201]]],\n"
+            "        PARAMETER[\"B0\",0,\n"
+            "            LENGTHUNIT[\"metre\",1],\n"
+            "            ID[\"EPSG\",8639]],\n"
+            "        PARAMETER[\"B1\",0,\n"
+            "            SCALEUNIT[\"unity\",1],\n"
+            "            ID[\"EPSG\",8640]],\n"
+            "        PARAMETER[\"B2\",1,\n"
+            "            SCALEUNIT[\"unity\",1],\n"
+            "            ID[\"EPSG\",8641]],\n"
+            "        PARAMETER[\"B3\",0,\n"
+            "            SCALEUNIT[\"unity\",1,\n"
+            "                ID[\"EPSG\",9201]]],\n"
+            "        PARAMETER[\"C0\",0,\n"
+            "            LENGTHUNIT[\"metre\",1]],\n"
+            "        PARAMETER[\"C1\",0,\n"
+            "            SCALEUNIT[\"unity\",1,\n"
+            "                ID[\"EPSG\",9201]]],\n"
+            "        PARAMETER[\"C2\",0,\n"
+            "            SCALEUNIT[\"unity\",1,\n"
+            "                ID[\"EPSG\",9201]]],\n"
+            "        PARAMETER[\"C3\",1,\n"
+            "            SCALEUNIT[\"unity\",1,\n"
+            "                ID[\"EPSG\",9201]]]],\n"
+            "    CS[Cartesian,2],\n"
+            "        AXIS[\"northing (N)\",north,\n"
+            "            ORDER[1],\n"
+            "            LENGTHUNIT[\"metre\",1]],\n"
+            "        AXIS[\"easting (E)\",east,\n"
+            "            ORDER[2],\n"
+            "            LENGTHUNIT[\"metre\",1]]]";
+        P = proj_create(PJ_DEFAULT_CTX, wkt);
+        factors = proj_factors(P, c);
+        EXPECT_NEAR(factors.meridional_scale, 0.9996, 1e-8)
+            << factors.meridional_scale;
+        EXPECT_NEAR(factors.parallel_scale, 0.9996, 1e-8)
+            << factors.parallel_scale;
+        EXPECT_NEAR(factors.angular_distortion, 0, 1e-7)
+            << factors.angular_distortion;
+        EXPECT_NEAR(factors.meridian_parallel_angle, M_PI_2, 1e-7)
+            << factors.meridian_parallel_angle;
+        EXPECT_NEAR(factors.areal_scale, 0.99920016, 1e-7)
+            << factors.areal_scale;
+        EXPECT_NEAR(factors.meridian_convergence, 0, 1e-7)
+            << factors.meridian_convergence;
+        proj_destroy(P);
+    }
 }
 
 // ---------------------------------------------------------------------------
