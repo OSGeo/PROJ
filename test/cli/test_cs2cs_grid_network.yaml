@@ -1,0 +1,12 @@
+comment: >
+  Test transformations that need PROJ_NETWORK
+exe: cs2cs
+env:
+  PROJ_NETWORK: ON
+tests:
+- comment: >
+    Epoch is used with compound CRS, like NAD83(2011) + NAVD88 height
+  args: -d 8 EPSG:7912@2026.75 EPSG:6349
+  in: 40 -100 50
+  out: |
+    39.99999445	-99.99998528 75.50190714
