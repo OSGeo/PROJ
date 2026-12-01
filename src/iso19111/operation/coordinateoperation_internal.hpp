@@ -228,7 +228,10 @@ class PROJBasedOperation : public SingleOperation {
            const crs::CRSNNPtr &sourceCRS, const crs::CRSNNPtr &targetCRS,
            const crs::CRSPtr &interpolationCRS,
            const std::vector<metadata::PositionalAccuracyNNPtr> &accuracies,
-           bool hasRoughTransformation);
+           bool hasRoughTransformation,
+           const std::vector<CoordinateOperationNNPtr> &constituentOperations);
+
+    std::vector<CoordinateOperationNNPtr> constituentOperations() const;
 
     std::set<GridDescription>
     gridsNeeded(const io::DatabaseContextPtr &databaseContext,
@@ -252,6 +255,8 @@ class PROJBasedOperation : public SingleOperation {
     std::string projString_{};
     io::IPROJStringExportablePtr projStringExportable_{};
     bool inverse_ = false;
+    // In the direction of projStringExportable_, i.e. before applying inverse_
+    std::vector<CoordinateOperationNNPtr> constituentOperations_{};
 };
 
 // ---------------------------------------------------------------------------

@@ -55,6 +55,8 @@
 #include "proj/internal/internal.hpp"
 #include "proj/internal/io_internal.hpp"
 
+#include "operation/coordinateoperation_internal.hpp"
+
 // PROJ include order is sensitive
 // clang-format off
 #include "proj.h"
@@ -9421,6 +9423,96 @@ PJ *proj_concatoperation_get_step(PJ_CONTEXT *ctx, const PJ *concatoperation,
         return nullptr;
     }
     return pj_obj_create(ctx, steps[i_step]);
+}
+// ---------------------------------------------------------------------------
+
+/** \brief Returns the number of constituent operations of a PROJ-based
+ * coordinate operation.
+ *
+ * When proj_create_operations() combines a horizontal and a vertical
+ * transformation for a compound CRS, the result (or one of the steps of the
+ * resulting concatenated operation) is a single operation whose method is
+ * "PROJ-based operation method". Its constituent operations are the
+ * operations it was assembled from.
+ *
+ * @param ctx PROJ context, or NULL for default context
+ * @param coordoperation Object of type CoordinateOperation or derived classes
+ * (must not be NULL)
+ * @return the number of constituent operations, or 0 if the operation has
+ * none or in case of error.
+ *
+ * @since 9.10
+ */
+int proj_coordoperation_get_constituent_count(PJ_CONTEXT *ctx,
+                                              const PJ *coordoperation) {
+    SANITIZE_CTX(ctx);
+    if (!coordoperation) {
+        proj_context_errno_set(ctx, PROJ_ERR_OTHER_API_MISUSE);
+        proj_log_error(ctx, __FUNCTION__, "missing required input");
+        return 0;
+    }
+    auto co = dynamic_cast<const CoordinateOperation *>(
+        coordoperation->iso_obj.get());
+    if (!co) {
+        proj_log_error(ctx, __FUNCTION__,
+                       "Object is not a CoordinateOperation");
+        return 0;
+    }
+    auto projBasedOp = dynamic_cast<const PROJBasedOperation *>(co);
+    if (!projBasedOp) {
+        return 0;
+    }
+    try {
+        return static_cast<int>(projBasedOp->constituentOperations().size());
+    } catch (const std::exception &e) {
+        proj_log_error(ctx, __FUNCTION__, e.what());
+        return 0;
+    }
+}
+// ---------------------------------------------------------------------------
+
+/** \brief Returns a constituent operation of a PROJ-based coordinate
+ * operation.
+ *
+ * Constituent operations are returned in the order they are applied. One of
+ * them may itself be a concatenated operation, or have constituent
+ * operations. A horizontal transformation that is a no-op is not listed.
+ *
+ * They are meant for identification and metadata purposes. Chaining their
+ * own pipelines is not guaranteed to be equivalent to the pipeline of the
+ * operation they are part of.
+ *
+ * The returned object must be unreferenced with proj_destroy() after
+ * use.
+ * It should be used by at most one thread at a time.
+ *
+ * @param ctx PROJ context, or NULL for default context
+ * @param coordoperation Object of type CoordinateOperation or derived classes
+ * (must not be NULL)
+ * @param index Index of the constituent operation to extract. Between 0 and
+ *              proj_coordoperation_get_constituent_count()-1
+ * @return Object that must be unreferenced with proj_destroy(), or NULL
+ * in case of error.
+ *
+ * @since 9.10
+ */
+PJ *proj_coordoperation_get_constituent(PJ_CONTEXT *ctx,
+                                        const PJ *coordoperation, int index) {
+    SANITIZE_CTX(ctx);
+    const int count =
+        proj_coordoperation_get_constituent_count(ctx, coordoperation);
+    if (index < 0 || index >= count) {
+        proj_log_error(ctx, __FUNCTION__, "Invalid index");
+        return nullptr;
+    }
+    try {
+        return pj_obj_create(ctx, dynamic_cast<const PROJBasedOperation &>(
+                                      *(coordoperation->iso_obj))
+                                      .constituentOperations()[index]);
+    } catch (const std::exception &e) {
+        proj_log_error(ctx, __FUNCTION__, e.what());
+        return nullptr;
+    }
 }
 // ---------------------------------------------------------------------------
 
