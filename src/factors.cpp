@@ -261,7 +261,7 @@ PJ_FACTORS proj_factors(PJ *P, PJ_COORD lp) {
                 proj_as_proj_string(ctx, newOp, PJ_PROJ_5, nullptr);
             bool resized = false;
             for (const char *suffix :
-                 {" +step +proj=unitconvert", " +step +proj=axiswap"}) {
+                 {" +step +proj=unitconvert", " +step +proj=axisswap"}) {
                 auto nPos = osProjStr.rfind(suffix);
                 if (nPos != std::string::npos) {
                     resized = true;
