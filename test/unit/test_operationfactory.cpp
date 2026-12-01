@@ -11524,9 +11524,11 @@ TEST(operation, createOperation_point_motion_operation_geocentric_to_geog3D) {
     EXPECT_TRUE(list[1]->hasBallparkTransformation());
     EXPECT_EQ(list[1]->exportToPROJString(PROJStringFormatter::create().get()),
               "+proj=pipeline "
+              "+step +proj=set +v_4=2002 "
               "+step +inv +proj=cart +ellps=GRS80 "
               "+step +proj=unitconvert +xy_in=rad +z_in=m +xy_out=deg +z_out=m "
-              "+step +proj=axisswap +order=2,1");
+              "+step +proj=axisswap +order=2,1 "
+              "+step +proj=set +v_4=2010");
 }
 
 // ---------------------------------------------------------------------------
@@ -11753,11 +11755,13 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=1997 "
             "+step +inv +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
             "+x_0=304800 +y_0=0 +ellps=GRS80 "
             "+step +proj=vgridshift +grids=ca_nrc_HT2_1997_CGG2013a.tif "
             "+multiplier=-1 "
-            "+step +proj=utm +zone=19 +ellps=GRS80");
+            "+step +proj=utm +zone=19 +ellps=GRS80 "
+            "+step +proj=set +v_4=1997");
     }
     {
         auto list = CoordinateOperationFactory::create()->createOperations(
@@ -11767,12 +11771,14 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=1997 "
             "+step +inv +proj=utm +zone=19 +ellps=GRS80 "
             "+step +inv +proj=vgridshift "
             "+grids=ca_nrc_HT2_1997_CGG2013a.tif "
             "+multiplier=-1 "
             "+step +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
-            "+x_0=304800 +y_0=0 +ellps=GRS80");
+            "+x_0=304800 +y_0=0 +ellps=GRS80 "
+            "+step +proj=set +v_4=1997");
     }
 }
 
@@ -11801,11 +11807,13 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=2002 "
             "+step +inv +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
             "+x_0=304800 +y_0=0 +ellps=GRS80 "
             "+step +proj=vgridshift +grids=ca_nrc_HT2_2002v70_CGG2013a.tif "
             "+multiplier=-1 "
-            "+step +proj=utm +zone=19 +ellps=GRS80");
+            "+step +proj=utm +zone=19 +ellps=GRS80 "
+            "+step +proj=set +v_4=2002");
     }
     {
         auto list = CoordinateOperationFactory::create()->createOperations(
@@ -11815,12 +11823,14 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=2002 "
             "+step +inv +proj=utm +zone=19 +ellps=GRS80 "
             "+step +inv +proj=vgridshift "
             "+grids=ca_nrc_HT2_2002v70_CGG2013a.tif "
             "+multiplier=-1 "
             "+step +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
-            "+x_0=304800 +y_0=0 +ellps=GRS80");
+            "+x_0=304800 +y_0=0 +ellps=GRS80 "
+            "+step +proj=set +v_4=2002");
     }
 }
 
@@ -11849,11 +11859,13 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=2010 "
             "+step +inv +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
             "+x_0=304800 +y_0=0 +ellps=GRS80 "
             "+step +proj=vgridshift +grids=ca_nrc_HT2_2010v70_CGG2013a.tif "
             "+multiplier=-1 "
-            "+step +proj=utm +zone=19 +ellps=GRS80");
+            "+step +proj=utm +zone=19 +ellps=GRS80 "
+            "+step +proj=set +v_4=2010");
     }
     {
         auto list = CoordinateOperationFactory::create()->createOperations(
@@ -11863,12 +11875,14 @@ TEST(operation,
         EXPECT_EQ(
             list[0]->exportToPROJString(PROJStringFormatter::create().get()),
             "+proj=pipeline "
+            "+step +proj=set +v_4=2010 "
             "+step +inv +proj=utm +zone=19 +ellps=GRS80 "
             "+step +inv +proj=vgridshift "
             "+grids=ca_nrc_HT2_2010v70_CGG2013a.tif "
             "+multiplier=-1 "
             "+step +proj=tmerc +lat_0=0 +lon_0=-70.5 +k=0.9999 "
-            "+x_0=304800 +y_0=0 +ellps=GRS80");
+            "+x_0=304800 +y_0=0 +ellps=GRS80 "
+            "+step +proj=set +v_4=2010");
     }
 }
 
