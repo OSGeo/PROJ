@@ -122,6 +122,12 @@ Preliminary step: install clang tools. For example, on a Debian-like OS:
 
     sudo apt install clang-tools libfindbin-libs-perl
 
+On openSUSE:
+
+::
+
+    sudo zypper install clang-tools perl
+
 Configure PROJ with the `scan-build <https://clang-analyzer.llvm.org/scan-build.html>`__ utility of clang:
 
 ::

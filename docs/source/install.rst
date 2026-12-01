@@ -122,6 +122,13 @@ On Red Hat based system packages are installed with ``yum``::
 
     sudo yum install proj
 
+openSUSE
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+On openSUSE the ``zypper`` package manager is used::
+
+    sudo zypper install proj
+
 
 Mac OS X
 --------------------------------------------------------------------------------

@@ -285,6 +285,12 @@ compiler.  For Ubuntu something like the following should work.
 
     apt-get install gfortran
 
+For openSUSE:
+
+::
+
+    zypper install gcc-fortran
+
 To compile the program do something like the following to produce the binary
 ``htdp`` from the source code.
 
