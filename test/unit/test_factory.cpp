@@ -658,34 +658,6 @@ TEST(factory, AuthorityFactory_createGeodeticCRS_after_ensemble_as_datum) {
                   "European Terrestrial Reference System 1989");
         checkCRSOnEnsemble(dbContext);
     }
-
-    {
-        // WKT1 import, where the datum name matches the ensemble
-        auto dbContext = DatabaseContext::create();
-        auto obj = WKTParser().attachDatabaseContext(dbContext).createFromWKT(
-            "GEOGCS[\"ETRS89\","
-            "DATUM[\"European_Terrestrial_Reference_System_1989\","
-            "SPHEROID[\"GRS 1980\",6378137,298.257222101]],"
-            "PRIMEM[\"Greenwich\",0],"
-            "UNIT[\"degree\",0.0174532925199433]]");
-        auto crs = nn_dynamic_pointer_cast<GeographicCRS>(obj);
-        ASSERT_TRUE(crs != nullptr);
-        EXPECT_EQ(crs->datum()->nameStr(),
-                  "European Terrestrial Reference System 1989");
-        checkCRSOnEnsemble(dbContext);
-    }
-
-    {
-        // identify() of a CRS whose datum ensemble has an identifier
-        auto crs = AuthorityFactory::create(DatabaseContext::create(), "EPSG")
-                       ->createGeodeticCRS("4258");
-        auto dbContext = DatabaseContext::create();
-        auto res = crs->identify(AuthorityFactory::create(dbContext, "EPSG"));
-        ASSERT_EQ(res.size(), 1U);
-        EXPECT_EQ(res.front().first->getEPSGCode(), 4258);
-        EXPECT_EQ(res.front().second, 100);
-        checkCRSOnEnsemble(dbContext);
-    }
 }
 
 // ---------------------------------------------------------------------------

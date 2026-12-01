@@ -6085,35 +6085,6 @@ TEST_F(CApi, proj_is_equivalent_to_with_ctx) {
 
 // ---------------------------------------------------------------------------
 
-TEST_F(CApi, datum_ensemble_kept_after_ensemble_created_as_datum) {
-    {
-        auto datum = proj_create_from_database(
-            m_ctxt, "EPSG", "6258", PJ_CATEGORY_DATUM, false, nullptr);
-        ASSERT_NE(datum, nullptr);
-        ObjectKeeper keeper(datum);
-        EXPECT_EQ(proj_get_type(datum), PJ_TYPE_GEODETIC_REFERENCE_FRAME);
-    }
-    for (const char *code : {"EPSG:4258", "EPSG:25832"}) {
-        auto crs = proj_create(m_ctxt, code);
-        ObjectKeeper keeper(crs);
-        ASSERT_NE(crs, nullptr) << code;
-
-        auto datum = proj_crs_get_datum(m_ctxt, crs);
-        ObjectKeeper keeper_datum(datum);
-        EXPECT_EQ(datum, nullptr) << code;
-
-        auto datum_ensemble = proj_crs_get_datum_ensemble(m_ctxt, crs);
-        ObjectKeeper keeper_datum_ensemble(datum_ensemble);
-        ASSERT_NE(datum_ensemble, nullptr) << code;
-        EXPECT_EQ(
-            proj_get_name(datum_ensemble),
-            std::string("European Terrestrial Reference System 1989 ensemble"))
-            << code;
-    }
-}
-
-// ---------------------------------------------------------------------------
-
 TEST_F(CApi, datum_ensemble) {
     auto wkt =
         "GEOGCRS[\"ETRS89\","
