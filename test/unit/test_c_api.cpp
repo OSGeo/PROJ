@@ -4979,8 +4979,9 @@ TEST_F(CApi, proj_coordoperation_get_constituent) {
                          "Inverse of Amersfoort to ETRS89-NLD [AGRS2010] (8)",
                          "11480");
     }
-    // Test on a horizontal transformation + ballpark vertical transformation,
-    // the latter having no identifier
+    // Test on a horizontal transformation + vertical transformation without
+    // interpolation CRS (horizontal + vertical branch of
+    // createHorizVerticalPROJBased(), not reached by the cases above)
     {
         // ETRS89 + MSL height
         auto source_crs = proj_create(m_ctxt, "EPSG:4258+5714");
