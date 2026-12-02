@@ -4907,6 +4907,9 @@ void AuthorityFactory::createGeodeticDatumOrEnsemble(
     const std::string &code, datum::GeodeticReferenceFramePtr &outDatum,
     datum::DatumEnsemblePtr &outDatumEnsemble, bool turnEnsembleAsDatum) const {
     const auto cacheKey(d->authority() + code);
+    // Distinct key, so that a datum synthetized from a datum ensemble is not
+    // returned when the ensemble itself is requested.
+    const auto cacheKeyEnsembleAsDatum(cacheKey + "{ensembleAsDatum}");
     {
         outDatumEnsemble = d->context()->d->getDatumEnsembleFromCache(cacheKey);
         if (outDatumEnsemble) {
@@ -4915,6 +4918,10 @@ void AuthorityFactory::createGeodeticDatumOrEnsemble(
             outDatumEnsemble = nullptr;
         }
         outDatum = d->context()->d->getGeodeticDatumFromCache(cacheKey);
+        if (!outDatum && turnEnsembleAsDatum) {
+            outDatum = d->context()->d->getGeodeticDatumFromCache(
+                cacheKeyEnsembleAsDatum);
+        }
         if (outDatum) {
             return;
         }
@@ -5001,7 +5008,9 @@ void AuthorityFactory::createGeodeticDatumOrEnsemble(
                                            c_locale_stod(frame_reference_epoch),
                                            common::UnitOfMeasure::YEAR),
                                        util::optional<std::string>()));
-            d->context()->d->cache(cacheKey, datum);
+            d->context()->d->cache(
+                ensemble_accuracy.empty() ? cacheKey : cacheKeyEnsembleAsDatum,
+                datum);
             outDatum = datum.as_nullable();
         }
     } catch (const std::exception &ex) {
