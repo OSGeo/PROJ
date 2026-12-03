@@ -62,7 +62,7 @@
 #endif
 #include <shlobj.h>
 #include <windows.h>
-//#include <pathcch.h>
+#include <pathcch.h>
 #else
 #ifdef HAVE_LIBDL
 #include <dlfcn.h>
@@ -1433,7 +1433,7 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
     PathCchRemoveFileSpec(wout.data(), wout.size() + 1);
 
     // Append /../share/proj to directory.
-    return NS_PROJ::WStringToUTF8(wout)) + "/../share/proj";
+    return NS_PROJ::WStringToUTF8(wout) + "/../share/proj";
 }
 
 
