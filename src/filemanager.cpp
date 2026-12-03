@@ -38,7 +38,6 @@
 #endif
 
 #include <errno.h>
-#include <libgen.h>
 #include <stdlib.h>
 
 #include <algorithm>
@@ -61,12 +60,14 @@
 #else
 #define UWP 0
 #endif
+#include <pathcch.h>
 #include <shlobj.h>
 #include <windows.h>
 #else
 #ifdef HAVE_LIBDL
 #include <dlfcn.h>
 #endif
+#include <libgen.h>
 #include <sys/types.h>
 #include <unistd.h>
 #endif
@@ -1431,7 +1432,7 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
     std::string tmp = NS_PROJ::WStringToUTF8(wout);
 
     // Extract directory and add "../share/proj"
-    PathRemoveFileSpec(tmp.data());
+    PathCchRemoveFileSpec(tmp.data(), tmp.size() + 1);
     std::string out = tmp.data();  // Treat tmp as a C string since we might have mucked with it.
     out += "/../share/proj";
     return out;

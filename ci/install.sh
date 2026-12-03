@@ -108,7 +108,7 @@ cmake --install .
 $TRAVIS_BUILD_DIR/test/postinstall/test_cmake.sh /tmp/proj_shared_install_from_dist shared
 if [ "$BUILD_NAME" != "osx" ]; then
     # Fail on osx Conda with "autom4te: error: need GNU m4 1.4 or later: /Users/runner/miniforge3/conda-bld/autoconf_1746873780934/_build_env/bin/m4"
-    $TRAVIS_BUILD_DIR/test/postinstall/test_autotools.sh /tmp/proj_shared_install_from_dist 
+    $TRAVIS_BUILD_DIR/test/postinstall/test_autotools.sh /tmp/proj_shared_install_from_dist
 else
     echo "Skipping test_autotools.sh test for $BUILD_NAME"
 fi
@@ -222,7 +222,6 @@ mv /tmp/proj_static_install_from_dist /tmp/proj_static_install_from_dist_renamed
 set +e
 /tmp/proj_shared_install_from_dist_renamed/subdir/bin/projsync --source-id ? --dry-run --system-directory 2>/dev/null 1>shared.out
 /tmp/proj_static_install_from_dist_renamed/subdir/bin/projsync --source-id ? --dry-run --system-directory 2>/dev/null 1>static.out
-set -e
 if [ "$TRAVIS_OS_NAME" == "osx" ]; then
     # on macOS 11 /tmp is resolved by PROJ as a symlink to /private/tmp only for the shared build.
     # on macOS 12 for both static and shared builds
@@ -235,6 +234,7 @@ grep "Downloading from https://cdn.proj.org into $INST/proj_shared_install_from_
 cat static.out
 grep "Downloading from https://cdn.proj.org into \($INST\|/tmp\)/proj_static_install_from_dist_renamed/subdir/share/proj" static.out
 rm shared.out static.out
+set -e
 
 sed -i'.bak' -e '1c\
 prefix='"$INST"'/proj_shared_install_from_dist_renamed/subdir' $INST/proj_shared_install_from_dist_renamed/subdir/lib/pkgconfig/proj.pc
