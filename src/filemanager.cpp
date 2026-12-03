@@ -60,9 +60,9 @@
 #else
 #define UWP 0
 #endif
-#include <pathcch.h>
 #include <shlobj.h>
 #include <windows.h>
+//#include <pathcch.h>
 #else
 #ifdef HAVE_LIBDL
 #include <dlfcn.h>
@@ -1427,15 +1427,13 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
         path_size = path_size * 2;
         goto again;
     }
-
     wout.resize(wcslen(wout.c_str()));
-    std::string tmp = NS_PROJ::WStringToUTF8(wout);
 
-    // Extract directory and add "../share/proj"
-    PathCchRemoveFileSpec(tmp.data(), tmp.size() + 1);
-    std::string out = tmp.data();  // Treat tmp as a C string since we might have mucked with it.
-    out += "/../share/proj";
-    return out;
+    // Extract directory
+    PathCchRemoveFileSpec(wout.data(), wout.size() + 1);
+
+    // Append /../share/proj to directory.
+    return NS_PROJ::WStringToUTF8(wout)) + "/../share/proj";
 }
 
 
