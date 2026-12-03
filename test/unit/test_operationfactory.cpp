@@ -7263,6 +7263,44 @@ TEST(operation,
 
 // ---------------------------------------------------------------------------
 
+TEST(operation, compoundCRS_to_compoundCRS_same_vert_datum_different_units) {
+    // Related to scenario of https://github.com/OSGeo/PROJ/issues/4923
+    auto dbContext = DatabaseContext::create();
+    auto authFactory = AuthorityFactory::create(dbContext, std::string());
+    auto ctxt = CoordinateOperationContext::create(authFactory, nullptr, 0.0);
+    ctxt->setSpatialCriterion(
+        CoordinateOperationContext::SpatialCriterion::PARTIAL_INTERSECTION);
+    ctxt->setGridAvailabilityUse(
+        CoordinateOperationContext::GridAvailabilityUse::KNOWN_AVAILABLE);
+    // "NAD83(2011) / Texas South Central (ftUS) + NAVD88 height (ftUS)"
+    auto objSrc = createFromUserInput("EPSG:6588+6360", dbContext);
+    auto srcCRS = nn_dynamic_pointer_cast<CRS>(objSrc);
+    ASSERT_TRUE(srcCRS != nullptr);
+    // "WGS 84 + NAVD88 height"
+    auto objDst = createFromUserInput("EPSG:4326+5703", dbContext);
+    auto dstCRS = nn_dynamic_pointer_cast<CRS>(objDst);
+    ASSERT_TRUE(dstCRS != nullptr);
+
+    auto list = CoordinateOperationFactory::create()->createOperations(
+        NN_NO_CHECK(srcCRS), NN_NO_CHECK(dstCRS), ctxt);
+    ASSERT_GE(list.size(), 1U);
+    EXPECT_EQ(list[0]->nameStr(),
+              "Inverse of SPCS83 Texas South Central zone (US survey foot) + "
+              "Conversion from NAVD88 height (ftUS) to NAVD88 height + "
+              "NAD83(2011) to WGS 84 (1)");
+    EXPECT_EQ(list[0]->exportToPROJString(PROJStringFormatter::create().get()),
+              "+proj=pipeline "
+              "+step +proj=unitconvert +xy_in=us-ft +xy_out=m "
+              "+step +inv +proj=lcc +lat_0=27.8333333333333 +lon_0=-99 "
+              "+lat_1=30.2833333333333 +lat_2=28.3833333333333 "
+              "+x_0=600000 +y_0=3999999.9998984 +ellps=GRS80 "
+              "+step +proj=unitconvert +xy_in=rad +z_in=us-ft "
+              "+xy_out=deg +z_out=m "
+              "+step +proj=axisswap +order=2,1");
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(operation, vertCRS_to_vertCRS) {
 
     auto vertcrs_m_obj = PROJStringParser().createFromPROJString("+vunits=m");
