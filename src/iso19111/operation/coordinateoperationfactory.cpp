@@ -7454,23 +7454,29 @@ void CoordinateOperationFactory::Private::createOperationsCompoundToCompound(
                 verticalTransforms =
                     createOperations(componentsSrc[1], sourceEpoch,
                                      componentsDst[1], targetEpoch, context);
-                // If we didn't find a non-ballpark transformation between
-                // the 2 vertical CRS, then try through intermediate geographic
-                // CRS
-                // Do that although when the geographic CRS of the source and
-                // target CRS are not the same, but only if they have a 3D
-                // known version, and there is a non-ballpark transformation
-                // between them.
-                // This helps for "GDA94 + AHD height" to "GDA2020 + AVWS
-                // height" going through GDA94 3D and GDA2020 3D
-                bTryThroughIntermediateGeogCRS =
-                    (verticalTransforms.size() == 1 &&
-                     verticalTransforms.front()->hasBallparkTransformation()) ||
-                    (!srcGeogIsSameAsDstGeog &&
-                     !intermGeogSrc->identifiers().empty() &&
-                     !intermGeogDst->identifiers().empty() &&
-                     !opsGeogSrcToGeogDst.empty() &&
-                     !opsGeogSrcToGeogDst.front()->hasBallparkTransformation());
+                if (!vertSrc->datumNonNull(dbContext)->_isEquivalentTo(
+                        vertDst->datumNonNull(dbContext).get(),
+                        util::IComparable::Criterion::EQUIVALENT)) {
+                    // If we didn't find a non-ballpark transformation between
+                    // the 2 vertical CRS, then try through intermediate
+                    // geographic CRS
+                    // Do that although when the geographic CRS of the source
+                    // and target CRS are not the same, but only if they have a
+                    // 3D known version, and there is a non-ballpark
+                    // transformation between them.
+                    // This helps for "GDA94 + AHD height" to "GDA2020 + AVWS
+                    // height" going through GDA94 3D and GDA2020 3D
+                    bTryThroughIntermediateGeogCRS =
+                        (verticalTransforms.size() == 1 &&
+                         verticalTransforms.front()
+                             ->hasBallparkTransformation()) ||
+                        (!srcGeogIsSameAsDstGeog &&
+                         !intermGeogSrc->identifiers().empty() &&
+                         !intermGeogDst->identifiers().empty() &&
+                         !opsGeogSrcToGeogDst.empty() &&
+                         !opsGeogSrcToGeogDst.front()
+                              ->hasBallparkTransformation());
+                }
             }
         }
     }
