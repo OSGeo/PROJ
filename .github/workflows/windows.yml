@@ -5,8 +5,10 @@ on:
       paths-ignore:
           - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -24,8 +26,24 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-            BUILD_SHARED_LIBS: [ON, OFF]
-            BUILD_TYPE: [Release, Debug]
+            BUILD_SHARED_LIBS: >-
+                ${{
+                  (
+                    github.event_name != 'pull_request' ||
+                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                  )
+                  && fromJSON('["ON","OFF"]')
+                  || fromJSON('["ON"]')
+                }}
+            BUILD_TYPE: >-
+                ${{
+                  (
+                    github.event_name != 'pull_request' ||
+                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                  )
+                  && fromJSON('["Release","Debug"]')
+                  || fromJSON('["Release"]')
+                }}
 
     env:
         ARCH: x64
@@ -130,7 +148,15 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-            BUILD_SHARED_LIBS: [ON, OFF]
+            BUILD_SHARED_LIBS: >-
+                ${{
+                  (
+                    github.event_name != 'pull_request' ||
+                    contains(github.event.pull_request.labels.*.name, 'ci:full')
+                  )
+                  && fromJSON('["ON","OFF"]')
+                  || fromJSON('["ON"]')
+                }}
 
     env:
         BUILD_SHARED_LIBS: ${{ matrix.BUILD_SHARED_LIBS }}

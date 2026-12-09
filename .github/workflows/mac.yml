@@ -5,8 +5,10 @@ on:
       paths-ignore:
           - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -21,11 +23,20 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - platform: "macos-15-intel"
-            architecture: "x64"
-          - platform: "macos-15"
-            architecture: "arm64"
+        include: >-
+          ${{
+            (
+              github.event_name != 'pull_request' ||
+              contains(github.event.pull_request.labels.*.name, 'ci:full')
+            )
+            && fromJSON('[
+              {"platform":"macos-15-intel","architecture":"x64"},
+              {"platform":"macos-15","architecture":"arm64"}
+            ]')
+            || fromJSON('[
+              {"platform":"macos-15","architecture":"arm64"}
+            ]')
+          }}
 
     runs-on: ${{ matrix.platform }}
 
