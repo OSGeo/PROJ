@@ -1,5 +1,57 @@
 # PROJ Release Notes
 
+## 9.9.1
+
+### Updates
+
+* update to EPSG v13.108 (#4957)
+
+### Bug Fixes
+
+* fix residual `axisswap` for Geographic3D <->  VerticalCRS pipelines (#4850)
+
+* Reject too-short-but-non-zero range responses to avoid heap buffer overflow
+  when reading grids over network (#4861)
+
+* CMake: fix issue with `target_compile_features()` (#4863)
+
+* Fix int overflow in `NTv2Grid::valueAt` line-buffer sizing (#4869)
+
+* Correct axis labels for polar CRSs in output of `proj -V` (#4874)
+
+* Normalize EngineeringCRS axis order for visualization, and honour it (#4877)
+
+* fix off-by-one heap write in GTiffGrid GDAL_METADATA parsing (#4882)
+
+* Honor epoch from coordinate metadata with compound CRSs (#4887)
+
+* PROJJSON export: write the approximate inverse of an inverse transformation (#4888)
+
+* fix `proj_normalize_for_visualization()` losing the coordinate epoch (#4893)
+
+* `createOperations()`: chain EngineeringCRS transformations through the registered intermediate CRS (#4897)
+
+* Use ESRI mapping for spherical Lambert equal area methods when generating WKT1_ESRI (#4902)
+
+* fix integer overflow from oversized NTv1 grid dimensions (#4907)
+
+* `getTOWGS84Parameters()`: return the inverted values for an inverse Helmert transformation (#4914)
+
+* `krovak`: fix inverse when the false easting and false northing differ (#4915)
+
+* `ortho`: fix ellipsoidal inverse initial guess when alpha or k is set (#4916)
+
+* Sanitize ctx in `proj_crs_is_dynamic` (#4917)
+
+* `tmerc`: keep precision close to the equator in spherical case (#4945)
+
+* Fix geodetic CRS losing its datum ensemble once the ensemble was created as a datum  (#4965)
+
+* Make sure axis order is handled correctly for derived projected CRS (#4969)
+
+* `createOperations`: fix transformation between 2 compoundCRS whose vertical CRS has same datum but different units (#4978)
+
+
 ## 9.9.0
 
 ### Updates
