@@ -117,6 +117,18 @@ TEST_F(GridTest, HorizontalShiftGridSet_null) {
 
 // ---------------------------------------------------------------------------
 
+TEST_F(GridTest, HorizontalShiftGridSet_ntv1_oversized_dimensions) {
+    // test_ntv1_grid_dimensions_overflow.dat has a header whose extent and
+    // grid increment yield ~9.9e9 columns. Before the dimension check that
+    // value was converted straight to int, and NTv1Grid::valueAt() then
+    // indexed the grid with the overflowing int expression y * m_width.
+    EXPECT_EQ(NS_PROJ::HorizontalShiftGridSet::open(
+                  m_ctxt, "tests/test_ntv1_grid_dimensions_overflow.dat"),
+              nullptr);
+}
+
+// ---------------------------------------------------------------------------
+
 TEST_F(GridTest, GenericShiftGridSet_null) {
     auto gridSet = NS_PROJ::GenericShiftGridSet::open(m_ctxt, "null");
     ASSERT_NE(gridSet, nullptr);
