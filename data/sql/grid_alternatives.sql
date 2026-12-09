@@ -105,6 +105,9 @@ VALUES
 -- co_igac - Instituto Geográfico Agustín Codazzi (IGAC)
 ('QgeoidCOL2023.txt','co_igac_QGeoidCOL2023.tif',NULL,'GTiff','geoid_like',0,NULL,'https://cdn.proj.org/co_igac_QGeoidCOL2023.tif',1,1,NULL),
 
+-- cy_dls - Department of Lands and Surveys - Ministry of Interior - Republic of Cyprus
+('SEPARATION.TXT','cy_dls_CY_Geoid.tif',NULL,'GTiff','geoid_like',0,NULL,'https://cdn.proj.org/cy_dls_CY_Geoid.tif',1,1,NULL),
+
 -- cz_cuzk - ČÚZK
 ('CR2005_GTX.gtx','cz_cuzk_CR-2005.tif',NULL,'GTiff','geoid_like',0,NULL,'https://cdn.proj.org/cz_cuzk_CR-2005.tif',1,1,NULL),
 ('cz_cuzk_table_-y-x_3_v1710.tif','cz_cuzk_table_-y-x_3_v1710.tif',NULL,'GTiff','gridshift',0,NULL,'https://cdn.proj.org/cz_cuzk_table_-y-x_3_v1710.tif',1,1,NULL),
