@@ -26,13 +26,13 @@ author = "PROJ contributors"
 version = "9.9"
 
 # The full project version, used as the replacement for |release|
-release = "9.9.0"
+release = "9.9.1"
 
 # PROJ-data version
-data_version = "1.25"
+data_version = "1.26"
 
 #today_date = date.today() # or use a specific date
-today_date = date(2026, 9, 15)
+today_date = date(2026, 12, 15)
 today_fmt = "%d %b %Y"
 
 copyright = "1983-{}, PROJ contributors".format(today_date.year)
