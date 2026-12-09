@@ -2,8 +2,10 @@ name: CIFuzz
 
 on:
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -15,6 +17,14 @@ permissions:
 jobs:
   Fuzzing:
     runs-on: ubuntu-latest
+    if: >-
+      ${{
+        github.event_name != 'pull_request' ||
+        (
+          contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+          (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+        )
+      }}
     steps:
     - name: Build Fuzzers
       id: build

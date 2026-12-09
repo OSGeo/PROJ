@@ -5,6 +5,7 @@ on:
   push:
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -16,7 +17,12 @@ permissions:
 jobs:
   conda:
     name: Conda ${{ matrix.platform }}
-    if: github.repository == 'OSGeo/PROJ'
+    if: >-
+      ${{
+        github.repository == 'OSGeo/PROJ' &&
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]')
+      }}
 
     runs-on: ${{ matrix.platform }}
     strategy:

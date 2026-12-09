@@ -5,7 +5,18 @@ on:
         branches-ignore:
             - 'backport**'
             - 'dependabot**'
+        paths:
+            - '.github/workflows/doc_checks.yml'
+            - 'docs/**'
+            - 'Doxyfile'
+            - 'scripts/doxygen.sh'
     pull_request:
+        paths:
+            - '.github/workflows/doc_checks.yml'
+            - 'docs/**'
+            - 'Doxyfile'
+            - 'scripts/doxygen.sh'
+    workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -19,6 +30,11 @@ jobs:
     name: Documentation checks
 
     runs-on: ubuntu-latest
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]')
+      }}
     strategy:
       fail-fast: true
     container: ghcr.io/osgeo/proj-docs

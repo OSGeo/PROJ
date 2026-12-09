@@ -5,8 +5,10 @@ on:
       paths-ignore:
           - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 
 concurrency:
@@ -21,7 +23,18 @@ jobs:
   emscripten:
     runs-on: ubuntu-latest
 
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (
+          github.event_name != 'pull_request' ||
+          (
+            contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+            (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+          )
+        )
+      }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
