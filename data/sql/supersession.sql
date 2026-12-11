@@ -400,3 +400,5 @@ INSERT INTO "supersession" VALUES('grid_transformation','EPSG','9087','grid_tran
 INSERT INTO "supersession" VALUES('grid_transformation','EPSG','9088','grid_transformation','EPSG','9089','EPSG',1);
 INSERT INTO "supersession" VALUES('grid_transformation','EPSG','9089','grid_transformation','EPSG','9090','EPSG',1);
 INSERT INTO "supersession" VALUES('grid_transformation','EPSG','9084','grid_transformation','EPSG','9085','EPSG',1);
+INSERT INTO "supersession" VALUES('grid_transformation','EPSG','11572','grid_transformation','EPSG','26008','EPSG',1);
+INSERT INTO "supersession" VALUES('grid_transformation','EPSG','11573','grid_transformation','EPSG','26009','EPSG',1);
