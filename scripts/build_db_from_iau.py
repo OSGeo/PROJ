@@ -329,6 +329,18 @@ with open(Path(script_dir_name) / 'data/naifcodes_radii_m_wAsteroids_IAU2015.csv
             all_sql.append("INSERT INTO geodetic_crs VALUES('%s',%d,'%s','%s','other','%s','%s','%s',%d,NULL,0);" % (AUTH_IAU2015, crs_code, crs_name, SOURCE_IAU, cs_auth, cs_code, AUTH_IAU2015, ellipsoidal_datum_code))
             add_usage('geodetic_crs', crs_code)
 
+            # Transformation between the ellipsoidal ocentric CRS and the
+            # spherical ocentric CRS. Both express a planetocentric latitude,
+            # so the coordinates are unchanged. Without it, PROJ would
+            # use a ballpark transformation going through the ographic latitude
+            # of the ellipsoid, which would modify the latitude. The accuracy is
+            # set to 0 (exact), so that no synthetic ballpark operation is
+            # proposed in addition.
+            transformation_code = 'TRF_%d_TO_%d' % (crs_code, spherical_crs_code)
+            transformation_name = '%s to %s' % (crs_name, spherical_crs_name)
+            all_sql.append("INSERT INTO other_transformation VALUES('%s','%s','%s','Planetocentric latitude and longitude are preserved.','PROJ','PROJString','+proj=noop','%s',%d,'%s',%d,0.0,%s,0);" % (AUTH_IAU2015, transformation_code, transformation_name, AUTH_IAU2015, crs_code, AUTH_IAU2015, spherical_crs_code, ','.join(['NULL'] * 61)))
+            all_sql.append("INSERT INTO usage VALUES('%s','OT_%s','other_transformation','%s','%s','PROJ','EXTENT_UNKNOWN','PROJ','SCOPE_UNKNOWN');" % (AUTH_IAU2015, transformation_code, AUTH_IAU2015, transformation_code))
+
             if not (has_ographic and direction == 'east'):
                 # We don't need to generate projected CRS based on the ocentric one, if we have
                 # generated them for the ographic CRS and that it is east oriented
