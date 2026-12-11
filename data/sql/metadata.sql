@@ -9,8 +9,8 @@
 INSERT INTO "metadata" VALUES('DATABASE.LAYOUT.VERSION.MAJOR', 1);
 INSERT INTO "metadata" VALUES('DATABASE.LAYOUT.VERSION.MINOR', 7);
 
-INSERT INTO "metadata" VALUES('EPSG.VERSION', 'v13.108');
-INSERT INTO "metadata" VALUES('EPSG.DATE', '2026-11-30');
+INSERT INTO "metadata" VALUES('EPSG.VERSION', 'v13.111');
+INSERT INTO "metadata" VALUES('EPSG.DATE', '2026-12-11');
 
 -- The value of ${PROJ_VERSION} is substituted at build time by the actual
 -- value.
