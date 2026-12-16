@@ -74,7 +74,19 @@ void proj_assign_context(PJ *pj, PJ_CONTEXT *ctx) {
     }
     for (const auto &alt : pj->alternativeCoordinateOperations) {
         proj_assign_context(alt.pj, ctx);
+        proj_assign_context(alt.pjSrcGeocentricToLonLat, ctx);
+        proj_assign_context(alt.pjDstGeocentricToLonLat, ctx);
     }
+
+    // The cs2cs emulation steps and the operation cached by proj_factors()
+    // are PJ objects of their own, created with the context of pj.
+    proj_assign_context(pj->axisswap, ctx);
+    proj_assign_context(pj->helmert, ctx);
+    proj_assign_context(pj->cart, ctx);
+    proj_assign_context(pj->cart_wgs84, ctx);
+    proj_assign_context(pj->hgridshift, ctx);
+    proj_assign_context(pj->vgridshift, ctx);
+    proj_assign_context(pj->cached_op_for_proj_factors, ctx);
 }
 
 /************************************************************************/
