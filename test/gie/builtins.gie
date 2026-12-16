@@ -7875,6 +7875,38 @@ expect  failure errno coord_transfm_outside_projection_domain
 
 
 ===============================================================================
+# Transverse Mercator Zoned Grid System
+# 	Misc Sph&Ell
+# 	width= lat_0= lon_0= k_0=
+===============================================================================
+
+-------------------------------------------------------------------------------
+# lat_0 must be applied: zone 1 has its central meridian at 3E, so this has to
+# match +proj=tmerc +lon_0=3 +lat_0=49 +x_0=1000000
+-------------------------------------------------------------------------------
+operation +proj=tmerczoned +ellps=GRS80 +width=6 +lat_0=49
+-------------------------------------------------------------------------------
+tolerance 1 mm
+accept  3 49
+expect  1000000 0
+accept  5 50
+expect  1143386.478477307 113136.843472401
+roundtrip 1
+
+-------------------------------------------------------------------------------
+# width is required and must be in ]0, 360]
+-------------------------------------------------------------------------------
+operation +proj=tmerczoned +ellps=GRS80
+expect  failure errno invalid_op_missing_arg
+
+operation +proj=tmerczoned +ellps=GRS80 +width=0
+expect  failure errno invalid_op_illegal_arg_value
+
+operation +proj=tmerczoned +ellps=GRS80 +width=-6
+expect  failure errno invalid_op_illegal_arg_value
+
+
+===============================================================================
 # Two Point Equidistant
 # 	Misc Sph
 # 	lat_1= lon_1= lat_2= lon_2=
