@@ -1592,8 +1592,10 @@ TransformationNNPtr Transformation::inverseAsTransformation() const {
     const auto &l_targetCRS = targetCRS();
 
     // For geocentric translation, the inverse is exactly the negation of
-    // the parameters.
-    if ((ci_find(methodName, "Geocentric translations") != std::string::npos &&
+    // the parameters. As the PROJ string export does, only trust the method
+    // name when there are 3 parameters.
+    if ((parameterValues().size() == 3 &&
+         ci_find(methodName, "Geocentric translations") != std::string::npos &&
          ci_find(methodName, "grid") == std::string::npos) ||
         methodEPSGCode == EPSG_CODE_METHOD_GEOCENTRIC_TRANSLATION_GEOCENTRIC ||
         methodEPSGCode ==

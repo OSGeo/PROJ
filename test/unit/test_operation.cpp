@@ -1182,6 +1182,69 @@ TEST(operation, transformation_inverse_helmert_json_export) {
 
 // ---------------------------------------------------------------------------
 
+TEST(operation, transformation_inverse_helmert_7_params_translations_name) {
+
+    // In PROJ 8.1.0 to at least 9.9.1, the IGNF data gave method EPSG:1037
+    // (Position Vector, geog3D) the name "Geocentric translations (geog3D
+    // domain)", and WKT saved from it keeps that name. Like the forward, the
+    // inverse must follow the method code, so it keeps the rotations and the
+    // scale difference.
+    auto wkt =
+        "COORDINATEOPERATION[\"TAHAA to RGPF\","
+        "  SOURCECRS["
+        "    GEOGCRS[\"TAHAA\","
+        "      DATUM[\"Tahaa\","
+        "        ELLIPSOID[\"International 1924\",6378388,297]],"
+        "      CS[ellipsoidal,3],"
+        "        AXIS[\"longitude\",east,"
+        "          ANGLEUNIT[\"degree\",0.0174532925199433]],"
+        "        AXIS[\"latitude\",north,"
+        "          ANGLEUNIT[\"degree\",0.0174532925199433]],"
+        "        AXIS[\"ellipsoidal height\",up,LENGTHUNIT[\"metre\",1]]]],"
+        "  TARGETCRS["
+        "    GEOGCRS[\"RGPF\","
+        "      DATUM[\"Reseau Geodesique de la Polynesie Francaise\","
+        "        ELLIPSOID[\"GRS 1980\",6378137,298.257222101]],"
+        "      CS[ellipsoidal,3],"
+        "        AXIS[\"longitude\",east,"
+        "          ANGLEUNIT[\"degree\",0.0174532925199433]],"
+        "        AXIS[\"latitude\",north,"
+        "          ANGLEUNIT[\"degree\",0.0174532925199433]],"
+        "        AXIS[\"ellipsoidal height\",up,LENGTHUNIT[\"metre\",1]]]],"
+        "  METHOD[\"Geocentric translations (geog3D domain)\","
+        "    ID[\"EPSG\",1037]],"
+        "  PARAMETER[\"X-axis translation\",72.438,"
+        "    LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8605]],"
+        "  PARAMETER[\"Y-axis translation\",345.918,"
+        "    LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8606]],"
+        "  PARAMETER[\"Z-axis translation\",79.486,"
+        "    LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8607]],"
+        "  PARAMETER[\"X-axis rotation\",-1.6045,"
+        "    ANGLEUNIT[\"arc-second\",4.84813681109536E-06],ID[\"EPSG\",8608]],"
+        "  PARAMETER[\"Y-axis rotation\",-0.8823,"
+        "    ANGLEUNIT[\"arc-second\",4.84813681109536E-06],ID[\"EPSG\",8609]],"
+        "  PARAMETER[\"Z-axis rotation\",-0.5565,"
+        "    ANGLEUNIT[\"arc-second\",4.84813681109536E-06],ID[\"EPSG\",8610]],"
+        "  PARAMETER[\"Scale difference\",1.3746,"
+        "    SCALEUNIT[\"parts per million\",1E-06],ID[\"EPSG\",8611]]]";
+    auto obj = WKTParser().createFromWKT(wkt);
+    auto transf = nn_dynamic_pointer_cast<Transformation>(obj);
+    ASSERT_TRUE(transf != nullptr);
+    auto projString = transf->inverse()->exportToPROJString(
+        PROJStringFormatter::create().get());
+    EXPECT_NE(projString.find("+inv +proj=helmert +x=72.438 +y=345.918 "
+                              "+z=79.486 +rx=-1.6045 +ry=-0.8823 +rz=-0.5565 "
+                              "+s=1.3746 +convention=position_vector"),
+              std::string::npos)
+        << projString;
+    auto invWkt = transf->inverse()->exportToWKT(WKTFormatter::create().get());
+    EXPECT_NE(invWkt.find("PARAMETER[\"X-axis rotation\",1.6045,"),
+              std::string::npos)
+        << invWkt;
+}
+
+// ---------------------------------------------------------------------------
+
 static VerticalCRSNNPtr createVerticalCRS() {
     PropertyMap propertiesVDatum;
     propertiesVDatum.set(Identifier::CODESPACE_KEY, "EPSG")
