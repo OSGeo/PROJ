@@ -264,6 +264,39 @@ accept      16.610452439 49.202425040 0.000
 expect      16.610455233 49.202425034 0.000
 roundtrip   1
 
+--------------------------------------------------------------------------------------
+# Test that a point refused because of a nodata node does not corrupt the cached cell
+# used by the next point (https://github.com/OSGeo/PROJ/issues/4990)
+--------------------------------------------------------------------------------------
+
+-------------------------------------------------------------------------------
+operation   +proj=gridshift +grids=tests/test_gridshift_nodata.tif
+-------------------------------------------------------------------------------
+tolerance   0.1 mm
+
+accept      4.5 52.5 0
+expect      4.5005555556 52.5002777778 0
+
+accept      6.5 54.5 0
+expect      failure errno coord_transfm_outside_grid
+
+accept      4.5 52.5 0
+expect      4.5005555556 52.5002777778 0
+
+-------------------------------------------------------------------------------
+operation   +proj=gridshift +grids=tests/test_gridshift_nodata.tif +interpolation=biquadratic
+-------------------------------------------------------------------------------
+tolerance   0.1 mm
+
+accept      4.5 52.5 0
+expect      4.5005555556 52.5002777778 0
+
+accept      6.5 54.5 0
+expect      failure errno coord_transfm_outside_grid
+
+accept      4.5 52.5 0
+expect      4.5005555556 52.5002777778 0
+
 -------------
 # Error cases
 -------------
