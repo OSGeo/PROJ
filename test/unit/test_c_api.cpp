@@ -3354,6 +3354,60 @@ TEST_F(CApi, proj_clone_of_obj_with_alternative_operations) {
 
 // ---------------------------------------------------------------------------
 
+TEST_F(CApi, proj_assign_context_then_destroy_original_context) {
+    // proj_assign_context() must also move the PJ objects held by the object:
+    // the cs2cs emulation steps (+towgs84, +nadgrids, here also inside a
+    // pipeline step), the geocentric to lon/lat conversions of the alternative
+    // operations and the operation cached by proj_factors(). Otherwise they
+    // keep using the original context once it is destroyed (seen with ASan).
+    const auto check = [](const char *src, const char *dst, PJ_COORD c) {
+        auto ctx1 = proj_context_create();
+        auto ctx2 = proj_context_create();
+        PjContextKeeper ctxKeeper2(ctx2);
+        auto P = dst ? proj_create_crs_to_crs(ctx1, src, dst, nullptr)
+                     : proj_create(ctx1, src);
+        ObjectKeeper keeper(P);
+        ASSERT_NE(P, nullptr) << src;
+        const PJ_COORD ref = proj_trans(P, PJ_FWD, c);
+
+        proj_assign_context(P, ctx2);
+        proj_context_destroy(ctx1);
+
+        const PJ_COORD res = proj_trans(P, PJ_FWD, c);
+        EXPECT_EQ(res.xyz.x, ref.xyz.x) << src;
+        EXPECT_EQ(res.xyz.y, ref.xyz.y) << src;
+        EXPECT_EQ(res.xyz.z, ref.xyz.z) << src;
+    };
+
+    check("+proj=merc +ellps=GRS80 +towgs84=1,2,3", nullptr,
+          proj_coord(proj_torad(2), proj_torad(49), 0, 0));
+    check("+proj=webmerc +a=6378137 +b=6378137 +lon_0=0.0 +x_0=0.0 +y_0=0 "
+          "+k=1.0 +units=m +nadgrids=@null +towgs84=0,0,0,0,0,0,0 +no_defs "
+          "+type=crs",
+          "+proj=merc +datum=WGS84 +units=ft +type=crs",
+          proj_coord(1000, 2000, 0, 0));
+    check("EPSG:4978", "EPSG:4269",
+          proj_coord(1113194.9, -4842853.9, 3985577.6, 0));
+
+    {
+        auto ctx1 = proj_context_create();
+        auto ctx2 = proj_context_create();
+        PjContextKeeper ctxKeeper2(ctx2);
+        auto P = proj_create(ctx1, "EPSG:3395");
+        ObjectKeeper keeper(P);
+        ASSERT_NE(P, nullptr);
+        const PJ_COORD c = proj_coord(proj_torad(2), proj_torad(49), 0, 0);
+        const PJ_FACTORS ref = proj_factors(P, c);
+
+        proj_assign_context(P, ctx2);
+        proj_context_destroy(ctx1);
+
+        EXPECT_EQ(proj_factors(P, c).meridional_scale, ref.meridional_scale);
+    }
+}
+
+// ---------------------------------------------------------------------------
+
 TEST_F(CApi, proj_crs_alter_geodetic_crs) {
     auto projCRS = proj_create_from_wkt(
         m_ctxt,
