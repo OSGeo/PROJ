@@ -731,7 +731,7 @@ for node in root.iterfind('.//Transformation'):
         method_geog_name = "'Position Vector transformation (geog2D domain)'"
 
         method_geog_3d_code = "'1037'"
-        method_geog_3d_name = "'Geocentric translations (geog3D domain)'"
+        method_geog_3d_name = "'Position Vector transformation (geog3D domain)'"
 
     for src in get_alias_of(sourceCRS):
         for target in get_alias_of(targetCRS):
