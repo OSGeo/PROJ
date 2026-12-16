@@ -948,6 +948,31 @@ TEST(factory, AuthorityFactory_createCoordinateOperation_helmert_7_PV) {
 
 // ---------------------------------------------------------------------------
 
+TEST(factory,
+     AuthorityFactory_createCoordinateOperation_helmert_7_PV_geog3D_IGNF) {
+    auto factory = AuthorityFactory::create(DatabaseContext::create(), "IGNF");
+    auto op = factory->createCoordinateOperation("TSG1004_TAHAAGEO_TO_RGPFGEO",
+                                                 false);
+    auto transf = nn_dynamic_pointer_cast<Transformation>(op);
+    ASSERT_TRUE(transf != nullptr);
+    EXPECT_EQ(transf->method()->nameStr(),
+              "Position Vector transformation (geog3D domain)");
+    EXPECT_EQ(transf->method()->getEPSGCode(), 1037);
+    // The inverse must keep the rotations and the scale difference
+    EXPECT_EQ(
+        op->inverse()->exportToPROJString(PROJStringFormatter::create().get()),
+        "+proj=pipeline "
+        "+step +proj=unitconvert +xy_in=deg +z_in=m +xy_out=rad +z_out=m "
+        "+step +proj=cart +ellps=GRS80 "
+        "+step +inv +proj=helmert +x=72.438 +y=345.918 +z=79.486 "
+        "+rx=-1.6045 +ry=-0.8823 +rz=-0.5565 +s=1.3746 "
+        "+convention=position_vector "
+        "+step +inv +proj=cart +ellps=intl "
+        "+step +proj=unitconvert +xy_in=rad +z_in=m +xy_out=deg +z_out=m");
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(factory, AuthorityFactory_createCoordinateOperation_helmert_8_CF) {
     auto factory = AuthorityFactory::create(DatabaseContext::create(), "EPSG");
     auto op = factory->createCoordinateOperation("7702", false);
