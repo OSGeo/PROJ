@@ -720,6 +720,20 @@ expect    11 19 33 40
 roundtrip  1
 
 -------------------------------------------------------------------------------
+# Height-only offset after a step that outputs degrees (Vertical Offset
+# after a geoid model, e.g. EPSG:4979 to EPSG:7651).
+# See https://github.com/OSGeo/PROJ/issues/4956
+-------------------------------------------------------------------------------
+operation +proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +inv +proj=vgridshift +grids=egm96_15.gtx +multiplier=1 +step +proj=unitconvert +xy_in=rad +xy_out=deg +step +proj=geogoffset +dh=-0.87
+-------------------------------------------------------------------------------
+direction forward
+tolerance 1mm
+
+accept    143 -7 100
+expect    143 -7 22.224349
+roundtrip  1
+
+-------------------------------------------------------------------------------
 operation +proj=affine
 -------------------------------------------------------------------------------
 direction forward
