@@ -561,11 +561,11 @@ static const char *column(const char *buf, int n) {
     if (n <= 0)
         return buf;
     for (i = 0; i < n; i++) {
-        while (isspace(*buf))
+        while (isspace(static_cast<unsigned char>(*buf)))
             buf++;
         if (i == n - 1)
             break;
-        while ((0 != *buf) && !isspace(*buf))
+        while ((0 != *buf) && !isspace(static_cast<unsigned char>(*buf)))
             buf++;
     }
     return buf;

@@ -32,7 +32,7 @@ double dmstor_ctx(PJ_CONTEXT *ctx, const char *is, char **rs) {
     if (rs)
         *rs = (char *)is;
     /* copy string into work space */
-    while (isspace(*is))
+    while (isspace(static_cast<unsigned char>(*is)))
         ++is;
     n = MAX_WORK;
     s = work;
@@ -58,7 +58,7 @@ double dmstor_ctx(PJ_CONTEXT *ctx, const char *is, char **rs) {
         sign = '+';
     v = 0.;
     for (nl = 0; nl < 3; nl = n + 1) {
-        if (!(isdigit(*s) || *s == '.'))
+        if (!(isdigit(static_cast<unsigned char>(*s)) || *s == '.'))
             break;
         if ((tv = proj_strtod(s, &s)) == HUGE_VAL)
             return tv;

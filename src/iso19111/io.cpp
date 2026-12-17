@@ -571,7 +571,9 @@ static std::string normalizeExponent(const std::string &in) {
     if (pos == std::string::npos) {
         return in;
     }
-    if (pos + 4 < in.size() && isdigit(in[pos + 3]) && isdigit(in[pos + 4])) {
+    if (pos + 4 < in.size() &&
+        isdigit(static_cast<unsigned char>(in[pos + 3])) &&
+        isdigit(static_cast<unsigned char>(in[pos + 4]))) {
         return in.substr(0, pos + 2) + in.substr(pos + 3);
     }
     return in;
@@ -11076,8 +11078,10 @@ PrimeMeridianNNPtr PROJStringParser::Private::buildPrimeMeridian(Step &step) {
                  i++) {
                 if (pmStr == proj_prime_meridians[i].id) {
                     found = true;
-                    std::string name = static_cast<char>(::toupper(pmStr[0])) +
-                                       pmStr.substr(1);
+                    std::string name =
+                        static_cast<char>(
+                            ::toupper(static_cast<unsigned char>(pmStr[0]))) +
+                        pmStr.substr(1);
                     pmValue = dmstor(proj_prime_meridians[i].defn, nullptr) *
                               RAD_TO_DEG;
                     pm = PrimeMeridian::create(
@@ -12327,7 +12331,8 @@ PROJStringParser::Private::buildProjectedCRS(int iStep,
             }
             if (param.value.empty()) {
                 methodName += " " + param.key;
-            } else if (isalpha(param.value[0]) || param.key == "gores") {
+            } else if (isalpha(static_cast<unsigned char>(param.value[0])) ||
+                       param.key == "gores") {
                 // The value of gores can be a string or a number.
                 // See interrupted.cpp for more info.
                 methodName += " " + param.key + "=" + param.value;

@@ -488,11 +488,11 @@ const char *column(const char *buf, int n) {
     if (n <= 0)
         return buf;
     for (i = 0; i < n; i++) {
-        while (isspace(*buf))
+        while (isspace(static_cast<unsigned char>(*buf)))
             buf++;
         if (i == n - 1)
             break;
-        while ((0 != *buf) && !isspace(*buf))
+        while ((0 != *buf) && !isspace(static_cast<unsigned char>(*buf)))
             buf++;
     }
     return buf;
@@ -594,7 +594,7 @@ static int require_grid(const char *args) {
 
 static int direction(const char *args) {
     const char *endp = args;
-    while (isspace(*endp))
+    while (isspace(static_cast<unsigned char>(*endp)))
         endp++;
     switch (*endp) {
     case 'F':
@@ -835,7 +835,7 @@ static PJ_COORD parse_coord(const char *args) {
         // test failures when testing points at edge of grids.
         // For example 1501000.0 becomes 1501000.000000000233
         double d;
-        while (*prev && isspace(*prev))
+        while (*prev && isspace(static_cast<unsigned char>(*prev)))
             ++prev;
         if (strncmp(prev, "HUGE_VAL", strlen("HUGE_VAL")) == 0) {
             d = HUGE_VAL;
@@ -843,7 +843,8 @@ static PJ_COORD parse_coord(const char *args) {
         } else {
             d = proj_strtod(prev, &endp);
         }
-        if (!std::isnan(d) && *endp != '\0' && !isspace(*endp)) {
+        if (!std::isnan(d) && *endp != '\0' &&
+            !isspace(static_cast<unsigned char>(*endp))) {
             double dms = PJ_TODEG(proj_dmstor(prev, &dmsendp));
             /* TODO: When projects.h is removed, call proj_dmstor() in all cases
              */
@@ -1334,9 +1335,11 @@ static int errno_from_err_const(const char *err_const) {
 
     /* Make a lower case copy for matching */
     for (i = 0; i < 99; i++) {
-        if (0 == err_const[i] || isspace(err_const[i]))
+        if (0 == err_const[i] ||
+            isspace(static_cast<unsigned char>(err_const[i])))
             break;
-        tolower_err_const[i] = (char)tolower(err_const[i]);
+        tolower_err_const[i] =
+            (char)tolower(static_cast<unsigned char>(err_const[i]));
     }
     tolower_err_const[i] = 0;
 

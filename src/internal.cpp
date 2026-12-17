@@ -171,11 +171,14 @@ char *pj_chomp(char *c) {
         return c;
 
     /* Eliminate postfix whitespace */
-    for (i = n - 1; (i > 0) && (isspace(c[i]) || ';' == c[i]); i--)
+    for (i = n - 1;
+         (i > 0) && (isspace(static_cast<unsigned char>(c[i])) || ';' == c[i]);
+         i--)
         c[i] = 0;
 
     /* Find start of non-whitespace */
-    while (0 != *start && (';' == *start || isspace(*start)))
+    while (0 != *start &&
+           (';' == *start || isspace(static_cast<unsigned char>(*start))))
         start++;
 
     n = strlen(start);
@@ -238,7 +241,7 @@ char *pj_shrink(char *c) {
             continue;
         }
 
-        if (isspace(c[j]) || ';' == c[j]) {
+        if (isspace(static_cast<unsigned char>(c[j])) || ';' == c[j]) {
             if (false == ws && (i > 0))
                 c[i++] = ' ';
             ws = true;
