@@ -1396,6 +1396,53 @@ static bool is_rel_or_absolute_filename(const char *name) {
            (name[0] != '\0' && name[1] == ':' && strchr(dir_chars, name[2]));
 }
 
+#if !defined(_WIN32)
+static std::string normalize_posix_path(const std::string &path) {
+    if (path.empty())
+        return path;
+
+    const bool absolute = path.front() == '/';
+    std::vector<std::string> parts;
+
+    size_t start = 0;
+
+    while (start < path.size()) {
+        const size_t end = path.find('/', start);
+        const size_t length =
+            (end == std::string::npos ? path.size() : end) - start;
+
+        const std::string part = path.substr(start, length);
+
+        if (part.empty() || part == ".") {
+            // Ignore empty and current-directory components.
+        } else if (part == "..") {
+            if (!parts.empty() && parts.back() != "..") {
+                parts.pop_back();
+            } else if (!absolute) {
+                parts.push_back("..");
+            }
+        } else {
+            parts.push_back(part);
+        }
+
+        if (end == std::string::npos)
+            break;
+
+        start = end + 1;
+    }
+
+    std::string result = absolute ? "/" : "";
+
+    for (const auto &part : parts) {
+        if (!result.empty() && result.back() != '/')
+            result += '/';
+
+        result += part;
+    }
+
+    return result.empty() ? "." : result;
+}
+#endif
 // ---------------------------------------------------------------------------
 
 static std::string pj_get_relative_share_proj_internal_no_check() {
@@ -1408,7 +1455,7 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
                           (LPCSTR)&pj_get_relative_share_proj, &hm) == 0) {
         return std::string();
     }
-#endif // UWP
+#endif // !UWP
 
     DWORD path_size = 1024;
 
@@ -1433,15 +1480,13 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
     wout.resize(wcslen(wout.c_str()));
     std::string out = NS_PROJ::WStringToUTF8(wout);
     constexpr char dir_sep = '\\';
-#else
+#else // !_WIN32
     Dl_info info;
     if (!dladdr((void *)pj_get_relative_share_proj, &info)) {
         return std::string();
     }
     std::string out(info.dli_fname);
     constexpr char dir_sep = '/';
-    // "optimization" for cmake builds where RUNPATH is set to ${prefix}/lib
-    out = replaceAll(out, "/bin/../", "/");
 #ifdef __linux
     // If we get a filename without any path, this is most likely a static
     // binary. Resolve the executable name
@@ -1453,30 +1498,31 @@ static std::string pj_get_relative_share_proj_internal_no_check() {
             out.assign(path.data(), static_cast<size_t>(nResultLen));
         }
     }
-#endif
-    if (starts_with(out, "./"))
-        out = out.substr(2);
-#endif
+#endif // __linux
+#endif // _WIN32
     auto pos = out.find_last_of(dir_sep);
     if (pos == std::string::npos) {
         // The initial path was something like libproj.so"
-        out = "../share/proj";
-        return out;
+        return "../share/proj";
     }
     out.resize(pos);
+#ifdef _WIN32
     pos = out.find_last_of(dir_sep);
     if (pos == std::string::npos) {
         // The initial path was something like bin/libproj.so"
-        out = "share/proj";
-        return out;
+        return "share/proj";
     }
     out.resize(pos);
     // The initial path was something like foo/bin/libproj.so"
     out += "/share/proj";
     return out;
-#else
+#else  // !_WIN32
+    out += "/../share/proj";
+    return normalize_posix_path(out);
+#endif // _WIN32
+#else  // !defined(_WIN32) && !defined(HAVE_LIBDL)
     return std::string();
-#endif
+#endif // defined(_WIN32) || defined(HAVE_LIBDL)
 }
 
 static std::string
