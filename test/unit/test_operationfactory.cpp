@@ -11066,13 +11066,30 @@ TEST(operation,
 
 // ---------------------------------------------------------------------------
 
-TEST(operation, createOperation_ellipsoidal_ocentric_to_spherical_ocentric) {
+TEST(operation, createOperation_ographic_and_ocentric_to_spherical_ocentric) {
     auto authFactory =
         AuthorityFactory::create(DatabaseContext::create(), "IAU_2015");
     auto ctxt = CoordinateOperationContext::create(authFactory, nullptr, 0.0);
-    // Mars (2015) / Ocentric to Mars (2015) - Sphere / Ocentric:
-    // the planetocentric latitude must be preserved.
+
+    // Mars (2015) / Ographic to Mars (2015) - Sphere / Ocentric:
+    // the ographic latitude must be converted to a planetocentric latitude.
     auto list = CoordinateOperationFactory::create()->createOperations(
+        authFactory->createCoordinateReferenceSystem("49901"),
+        authFactory->createCoordinateReferenceSystem("49900"), ctxt);
+    ASSERT_EQ(list.size(), 1U);
+    EXPECT_FALSE(list[0]->hasBallparkTransformation());
+    EXPECT_EQ(list[0]->exportToPROJString(PROJStringFormatter::create().get()),
+              "+proj=pipeline "
+              "+step +proj=axisswap +order=-2,1 "
+              "+step +proj=unitconvert +xy_in=deg +xy_out=rad "
+              "+step +proj=geoc +a=3396190 +b=3376200 "
+              "+step +proj=unitconvert +xy_in=rad +xy_out=deg "
+              "+step +proj=axisswap +order=2,1");
+
+    // Mars (2015) / Ocentric to Mars (2015) - Sphere / Ocentric:
+    // the planetocentric latitude must be preserved. This is obtained by
+    // concatenating Ocentric -> Ographic and Ographic -> Sphere / Ocentric.
+    list = CoordinateOperationFactory::create()->createOperations(
         authFactory->createCoordinateReferenceSystem("49902"),
         authFactory->createCoordinateReferenceSystem("49900"), ctxt);
     ASSERT_EQ(list.size(), 1U);
@@ -11085,8 +11102,9 @@ TEST(operation, createOperation_ellipsoidal_ocentric_to_spherical_ocentric) {
         authFactory->createCoordinateReferenceSystem("49900"),
         authFactory->createCoordinateReferenceSystem("49902"), ctxt);
     ASSERT_EQ(list.size(), 1U);
+    EXPECT_FALSE(list[0]->hasBallparkTransformation());
     EXPECT_EQ(list[0]->exportToPROJString(PROJStringFormatter::create().get()),
-              "+proj=pipeline +step +inv +proj=noop");
+              "+proj=noop");
 
     // Projected CRS based on them
     list = CoordinateOperationFactory::create()->createOperations(
