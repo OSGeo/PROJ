@@ -7711,209 +7711,8 @@ static BaseObjectNNPtr createFromURNPart(const DatabaseContextPtr &dbContext,
 
 // ---------------------------------------------------------------------------
 
-static BaseObjectNNPtr createFromUserInput(const std::string &text,
-                                           const DatabaseContextPtr &dbContext,
-                                           bool usePROJ4InitRules,
-                                           PJ_CONTEXT *ctx,
-                                           bool ignoreCoordinateEpoch) {
-    std::size_t idxFirstCharNotSpace = text.find_first_not_of(" \t\r\n");
-    if (idxFirstCharNotSpace > 0 && idxFirstCharNotSpace != std::string::npos) {
-        return createFromUserInput(text.substr(idxFirstCharNotSpace), dbContext,
-                                   usePROJ4InitRules, ctx,
-                                   ignoreCoordinateEpoch);
-    }
-
-    // Parse strings like "ITRF2014 @ 2025.0"
-    const auto posAt = text.find('@');
-    if (!ignoreCoordinateEpoch && posAt != std::string::npos) {
-
-        // Try first as if belonged to the name
-        try {
-            return createFromUserInput(text, dbContext, usePROJ4InitRules, ctx,
-                                       /* ignoreCoordinateEpoch = */ true);
-        } catch (...) {
-        }
-
-        std::string leftPart = text.substr(0, posAt);
-        while (!leftPart.empty() && leftPart.back() == ' ')
-            leftPart.resize(leftPart.size() - 1);
-        const auto nonSpacePos = text.find_first_not_of(' ', posAt + 1);
-        if (nonSpacePos != std::string::npos) {
-            auto obj =
-                createFromUserInput(leftPart, dbContext, usePROJ4InitRules, ctx,
-                                    /* ignoreCoordinateEpoch = */ true);
-            auto crs = nn_dynamic_pointer_cast<CRS>(obj);
-            if (crs) {
-                double epoch;
-                try {
-                    epoch = c_locale_stod(text.substr(nonSpacePos));
-                } catch (const std::exception &) {
-                    throw ParsingException("non-numeric value after @");
-                }
-                try {
-                    return CoordinateMetadata::create(NN_NO_CHECK(crs), epoch,
-                                                      dbContext);
-                } catch (const std::exception &e) {
-                    throw ParsingException(
-                        std::string(
-                            "CoordinateMetadata::create() failed with: ") +
-                        e.what());
-                }
-            }
-        }
-    }
-
-    if (!text.empty() && text[0] == '{') {
-        json j;
-        try {
-            j = json::parse(text, [](int depth, json::parse_event_t, json &) {
-                if (depth >= 128)
-                    throw ParsingException("Too deep nesting in JSON content");
-                return true;
-            });
-        } catch (const std::exception &e) {
-            throw ParsingException(e.what());
-        }
-        return JSONParser()
-            .attachContext(ctx)
-            .attachDatabaseContext(dbContext)
-            .create(j);
-    }
-
-    if (!ci_starts_with(text, "step proj=") &&
-        !ci_starts_with(text, "step +proj=")) {
-        for (const auto &wktConstant : WKTConstants::constants()) {
-            if (ci_starts_with(text, wktConstant)) {
-                for (auto wkt = text.c_str() + wktConstant.size(); *wkt != '\0';
-                     ++wkt) {
-                    if (isspace(static_cast<unsigned char>(*wkt)))
-                        continue;
-                    if (*wkt == '[') {
-                        return WKTParser()
-                            .attachDatabaseContext(dbContext)
-                            .setStrict(false)
-                            .createFromWKT(text);
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    const char *textWithoutPlusPrefix = text.c_str();
-    if (textWithoutPlusPrefix[0] == '+')
-        textWithoutPlusPrefix++;
-
-    if (strncmp(textWithoutPlusPrefix, "proj=", strlen("proj=")) == 0 ||
-        text.find(" +proj=") != std::string::npos ||
-        text.find(" proj=") != std::string::npos ||
-        strncmp(textWithoutPlusPrefix, "init=", strlen("init=")) == 0 ||
-        text.find(" +init=") != std::string::npos ||
-        text.find(" init=") != std::string::npos ||
-        strncmp(textWithoutPlusPrefix, "title=", strlen("title=")) == 0) {
-        return PROJStringParser()
-            .attachDatabaseContext(dbContext)
-            .attachContext(ctx)
-            .setUsePROJ4InitRules(ctx != nullptr
-                                      ? (proj_context_get_use_proj4_init_rules(
-                                             ctx, false) == TRUE)
-                                      : usePROJ4InitRules)
-            .createFromPROJString(text);
-    }
-
-    if (isCRSURL(text) && dbContext) {
-        return importFromCRSURL(text, NN_NO_CHECK(dbContext));
-    }
-
-    if (ci_starts_with(text, "AUTO:")) {
-        return importFromWMSAUTO(text);
-    }
-
-    std::vector<std::string> tokens;
-    if (text.find(' ') == std::string::npos)
-        tokens = split(text, ':');
-    if (tokens.size() == 2) {
-        if (!dbContext) {
-            throw ParsingException("no database context specified");
-        }
-        DatabaseContextNNPtr dbContextNNPtr(NN_NO_CHECK(dbContext));
-        const auto &authName = tokens[0];
-        const auto &code = tokens[1];
-        auto factory = AuthorityFactory::create(dbContextNNPtr, authName);
-        try {
-            return factory->createCoordinateReferenceSystem(code);
-        } catch (...) {
-
-            // Convenience for well-known misused code
-            // See https://github.com/OSGeo/PROJ/issues/1730
-            if (ci_equal(authName, "EPSG") && code == "102100") {
-                factory = AuthorityFactory::create(dbContextNNPtr, "ESRI");
-                return factory->createCoordinateReferenceSystem(code);
-            }
-
-            const auto authoritiesFromAuthName =
-                dbContextNNPtr->getVersionedAuthoritiesFromName(authName);
-            for (const auto &authNameVersioned : authoritiesFromAuthName) {
-                factory =
-                    AuthorityFactory::create(dbContextNNPtr, authNameVersioned);
-                try {
-                    return factory->createCoordinateReferenceSystem(code);
-                } catch (...) {
-                }
-            }
-
-            const auto allAuthorities = dbContextNNPtr->getAuthorities();
-            for (const auto &authCandidate : allAuthorities) {
-                if (ci_equal(authCandidate, authName)) {
-                    factory =
-                        AuthorityFactory::create(dbContextNNPtr, authCandidate);
-                    try {
-                        return factory->createCoordinateReferenceSystem(code);
-                    } catch (...) {
-                        // EPSG:4326+3855
-                        auto tokensCode = split(code, '+');
-                        if (tokensCode.size() == 2) {
-                            auto crs1(factory->createCoordinateReferenceSystem(
-                                tokensCode[0], false));
-                            auto crs2(factory->createCoordinateReferenceSystem(
-                                tokensCode[1], false));
-                            return CompoundCRS::createLax(
-                                util::PropertyMap().set(
-                                    IdentifiedObject::NAME_KEY,
-                                    crs1->nameStr() + " + " + crs2->nameStr()),
-                                {crs1, crs2}, dbContext);
-                        }
-                        throw;
-                    }
-                }
-            }
-            throw;
-        }
-    } else if (tokens.size() == 3) {
-        // ESRI:103668+EPSG:5703 ... compound
-        auto tokensCenter = split(tokens[1], '+');
-        if (tokensCenter.size() == 2) {
-            if (!dbContext) {
-                throw ParsingException("no database context specified");
-            }
-            DatabaseContextNNPtr dbContextNNPtr(NN_NO_CHECK(dbContext));
-
-            const auto &authName1 = tokens[0];
-            const auto &code1 = tokensCenter[0];
-            const auto &authName2 = tokensCenter[1];
-            const auto &code2 = tokens[2];
-
-            auto factory1 = AuthorityFactory::create(dbContextNNPtr, authName1);
-            auto crs1 = factory1->createCoordinateReferenceSystem(code1, false);
-            auto factory2 = AuthorityFactory::create(dbContextNNPtr, authName2);
-            auto crs2 = factory2->createCoordinateReferenceSystem(code2, false);
-            return CompoundCRS::createLax(
-                util::PropertyMap().set(IdentifiedObject::NAME_KEY,
-                                        crs1->nameStr() + " + " +
-                                            crs2->nameStr()),
-                {crs1, crs2}, dbContext);
-        }
-    }
+static BaseObjectNNPtr importFromURN(const std::string &text,
+                                     const DatabaseContextPtr &dbContext) {
 
     if (starts_with(text, "urn:ogc:def:crs,")) {
         if (!dbContext) {
@@ -8066,7 +7865,7 @@ static BaseObjectNNPtr createFromUserInput(const std::string &text,
         std::vector<CRSNNPtr> components;
         std::string name;
         for (size_t i = 1; i < tokensComma.size(); i++) {
-            tokens = split(tokensComma[i], ':');
+            const auto tokens = split(tokensComma[i], ':');
             if (tokens.size() != 4) {
                 throw ParsingException(
                     concat("invalid crs component: ", tokensComma[i]));
@@ -8101,7 +7900,7 @@ static BaseObjectNNPtr createFromUserInput(const std::string &text,
         auto tokensComma = split(text, ',');
         std::vector<CoordinateOperationNNPtr> components;
         for (size_t i = 1; i < tokensComma.size(); i++) {
-            tokens = split(tokensComma[i], ':');
+            const auto tokens = split(tokensComma[i], ':');
             if (tokens.size() != 4) {
                 throw ParsingException(concat(
                     "invalid coordinateOperation component: ", tokensComma[i]));
@@ -8120,6 +7919,8 @@ static BaseObjectNNPtr createFromUserInput(const std::string &text,
         }
         return ConcatenatedOperation::createComputeMetadata(components, true);
     }
+
+    const auto tokens = split(text, ':');
 
     // urn:ogc:def:crs:EPSG::4326
     if (tokens.size() == 7 && tolower(tokens[0]) == "urn") {
@@ -8155,6 +7956,219 @@ static BaseObjectNNPtr createFromUserInput(const std::string &text,
         const auto &code = tokens[5];
         return createFromURNPart(dbContext, type, authName, std::string(),
                                  code);
+    }
+
+    throw ParsingException("unrecognized format / unknown name");
+}
+
+// ---------------------------------------------------------------------------
+
+static BaseObjectNNPtr createFromUserInput(const std::string &text,
+                                           const DatabaseContextPtr &dbContext,
+                                           bool usePROJ4InitRules,
+                                           PJ_CONTEXT *ctx,
+                                           bool ignoreCoordinateEpoch) {
+    std::size_t idxFirstCharNotSpace = text.find_first_not_of(" \t\r\n");
+    if (idxFirstCharNotSpace > 0 && idxFirstCharNotSpace != std::string::npos) {
+        return createFromUserInput(text.substr(idxFirstCharNotSpace), dbContext,
+                                   usePROJ4InitRules, ctx,
+                                   ignoreCoordinateEpoch);
+    }
+
+    // Parse strings like "ITRF2014 @ 2025.0"
+    const auto posAt = text.find('@');
+    if (!ignoreCoordinateEpoch && posAt != std::string::npos) {
+
+        // Try first as if belonged to the name
+        try {
+            return createFromUserInput(text, dbContext, usePROJ4InitRules, ctx,
+                                       /* ignoreCoordinateEpoch = */ true);
+        } catch (...) {
+        }
+
+        std::string leftPart = text.substr(0, posAt);
+        while (!leftPart.empty() && leftPart.back() == ' ')
+            leftPart.resize(leftPart.size() - 1);
+        const auto nonSpacePos = text.find_first_not_of(' ', posAt + 1);
+        if (nonSpacePos != std::string::npos) {
+            auto obj =
+                createFromUserInput(leftPart, dbContext, usePROJ4InitRules, ctx,
+                                    /* ignoreCoordinateEpoch = */ true);
+            auto crs = nn_dynamic_pointer_cast<CRS>(obj);
+            if (crs) {
+                double epoch;
+                try {
+                    epoch = c_locale_stod(text.substr(nonSpacePos));
+                } catch (const std::exception &) {
+                    throw ParsingException("non-numeric value after @");
+                }
+                try {
+                    return CoordinateMetadata::create(NN_NO_CHECK(crs), epoch,
+                                                      dbContext);
+                } catch (const std::exception &e) {
+                    throw ParsingException(
+                        std::string(
+                            "CoordinateMetadata::create() failed with: ") +
+                        e.what());
+                }
+            }
+        }
+    }
+
+    if (!text.empty() && text[0] == '{') {
+        json j;
+        try {
+            j = json::parse(text, [](int depth, json::parse_event_t, json &) {
+                if (depth >= 128)
+                    throw ParsingException("Too deep nesting in JSON content");
+                return true;
+            });
+        } catch (const std::exception &e) {
+            throw ParsingException(e.what());
+        }
+        return JSONParser()
+            .attachContext(ctx)
+            .attachDatabaseContext(dbContext)
+            .create(j);
+    }
+
+    if (!ci_starts_with(text, "step proj=") &&
+        !ci_starts_with(text, "step +proj=")) {
+        for (const auto &wktConstant : WKTConstants::constants()) {
+            if (ci_starts_with(text, wktConstant)) {
+                for (auto wkt = text.c_str() + wktConstant.size(); *wkt != '\0';
+                     ++wkt) {
+                    if (isspace(static_cast<unsigned char>(*wkt)))
+                        continue;
+                    if (*wkt == '[') {
+                        return WKTParser()
+                            .attachDatabaseContext(dbContext)
+                            .setStrict(false)
+                            .createFromWKT(text);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    if (isCRSURL(text) && dbContext) {
+        return importFromCRSURL(text, NN_NO_CHECK(dbContext));
+    }
+
+    if (ci_starts_with(text, "AUTO:")) {
+        return importFromWMSAUTO(text);
+    }
+
+    if (ci_starts_with(text, "urn:")) {
+        return importFromURN(text, dbContext);
+    }
+
+    const char *textWithoutPlusPrefix = text.c_str();
+    if (textWithoutPlusPrefix[0] == '+')
+        textWithoutPlusPrefix++;
+
+    if (strncmp(textWithoutPlusPrefix, "proj=", strlen("proj=")) == 0 ||
+        text.find(" +proj=") != std::string::npos ||
+        text.find(" proj=") != std::string::npos ||
+        strncmp(textWithoutPlusPrefix, "init=", strlen("init=")) == 0 ||
+        text.find(" +init=") != std::string::npos ||
+        text.find(" init=") != std::string::npos ||
+        strncmp(textWithoutPlusPrefix, "title=", strlen("title=")) == 0) {
+        return PROJStringParser()
+            .attachDatabaseContext(dbContext)
+            .attachContext(ctx)
+            .setUsePROJ4InitRules(ctx != nullptr
+                                      ? (proj_context_get_use_proj4_init_rules(
+                                             ctx, false) == TRUE)
+                                      : usePROJ4InitRules)
+            .createFromPROJString(text);
+    }
+
+    std::vector<std::string> tokens;
+    if (text.find(' ') == std::string::npos)
+        tokens = split(text, ':');
+    if (tokens.size() == 2) {
+        if (!dbContext) {
+            throw ParsingException("no database context specified");
+        }
+        DatabaseContextNNPtr dbContextNNPtr(NN_NO_CHECK(dbContext));
+        const auto &authName = tokens[0];
+        const auto &code = tokens[1];
+        auto factory = AuthorityFactory::create(dbContextNNPtr, authName);
+        try {
+            return factory->createCoordinateReferenceSystem(code);
+        } catch (...) {
+
+            // Convenience for well-known misused code
+            // See https://github.com/OSGeo/PROJ/issues/1730
+            if (ci_equal(authName, "EPSG") && code == "102100") {
+                factory = AuthorityFactory::create(dbContextNNPtr, "ESRI");
+                return factory->createCoordinateReferenceSystem(code);
+            }
+
+            const auto authoritiesFromAuthName =
+                dbContextNNPtr->getVersionedAuthoritiesFromName(authName);
+            for (const auto &authNameVersioned : authoritiesFromAuthName) {
+                factory =
+                    AuthorityFactory::create(dbContextNNPtr, authNameVersioned);
+                try {
+                    return factory->createCoordinateReferenceSystem(code);
+                } catch (...) {
+                }
+            }
+
+            const auto allAuthorities = dbContextNNPtr->getAuthorities();
+            for (const auto &authCandidate : allAuthorities) {
+                if (ci_equal(authCandidate, authName)) {
+                    factory =
+                        AuthorityFactory::create(dbContextNNPtr, authCandidate);
+                    try {
+                        return factory->createCoordinateReferenceSystem(code);
+                    } catch (...) {
+                        // EPSG:4326+3855
+                        auto tokensCode = split(code, '+');
+                        if (tokensCode.size() == 2) {
+                            auto crs1(factory->createCoordinateReferenceSystem(
+                                tokensCode[0], false));
+                            auto crs2(factory->createCoordinateReferenceSystem(
+                                tokensCode[1], false));
+                            return CompoundCRS::createLax(
+                                util::PropertyMap().set(
+                                    IdentifiedObject::NAME_KEY,
+                                    crs1->nameStr() + " + " + crs2->nameStr()),
+                                {crs1, crs2}, dbContext);
+                        }
+                        throw;
+                    }
+                }
+            }
+            throw;
+        }
+    } else if (tokens.size() == 3) {
+        // ESRI:103668+EPSG:5703 ... compound
+        auto tokensCenter = split(tokens[1], '+');
+        if (tokensCenter.size() == 2) {
+            if (!dbContext) {
+                throw ParsingException("no database context specified");
+            }
+            DatabaseContextNNPtr dbContextNNPtr(NN_NO_CHECK(dbContext));
+
+            const auto &authName1 = tokens[0];
+            const auto &code1 = tokensCenter[0];
+            const auto &authName2 = tokensCenter[1];
+            const auto &code2 = tokens[2];
+
+            auto factory1 = AuthorityFactory::create(dbContextNNPtr, authName1);
+            auto crs1 = factory1->createCoordinateReferenceSystem(code1, false);
+            auto factory2 = AuthorityFactory::create(dbContextNNPtr, authName2);
+            auto crs2 = factory2->createCoordinateReferenceSystem(code2, false);
+            return CompoundCRS::createLax(
+                util::PropertyMap().set(IdentifiedObject::NAME_KEY,
+                                        crs1->nameStr() + " + " +
+                                            crs2->nameStr()),
+                {crs1, crs2}, dbContext);
+        }
     }
 
     if (dbContext) {
