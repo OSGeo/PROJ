@@ -203,7 +203,8 @@ int main(int argc, char **argv) {
                     continue;
                 case 'W': /* specify seconds precision */
                 case 'w': /* -W for constant field width */
-                    if ((c = arg[1]) && isdigit(c)) {
+                    if ((c = arg[1]) &&
+                        isdigit(static_cast<unsigned char>(c))) {
                         set_rtodms(c - '0', *arg == 'W');
                         ++arg;
                     } else

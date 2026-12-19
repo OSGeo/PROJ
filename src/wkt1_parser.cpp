@@ -112,10 +112,11 @@ int pj_wkt1_lex(YYSTYPE * /*pNode */, pj_wkt1_parse_context *context) {
     /* -------------------------------------------------------------------- */
     /*      Recognize node names.                                           */
     /* -------------------------------------------------------------------- */
-    if (isalpha(*pszInput)) {
+    if (isalpha(static_cast<unsigned char>(*pszInput))) {
         for (i = 0; i < sizeof(tokens) / sizeof(tokens[0]); i++) {
             if (ci_starts_with(pszInput, tokens[i].pszToken) &&
-                !isalpha(pszInput[strlen(tokens[i].pszToken)])) {
+                !isalpha(static_cast<unsigned char>(
+                    pszInput[strlen(tokens[i].pszToken)]))) {
                 context->pszNext = pszInput + strlen(tokens[i].pszToken);
                 return tokens[i].nTokenVal;
             }

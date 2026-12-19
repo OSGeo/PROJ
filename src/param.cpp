@@ -35,7 +35,7 @@ paralist *pj_mkparam_ws(const char *str, const char **next_str) {
         return nullptr;
 
     /* Find start and length of string */
-    while (isspace(*str))
+    while (isspace(static_cast<unsigned char>(*str)))
         str++;
     if (*str == '+')
         str++;
@@ -49,7 +49,7 @@ paralist *pj_mkparam_ws(const char *str, const char **next_str) {
             }
         } else if (str[len] == '=' && str[len + 1] == '"') {
             in_string = true;
-        } else if (isspace(str[len])) {
+        } else if (isspace(static_cast<unsigned char>(str[len]))) {
             break;
         }
     }

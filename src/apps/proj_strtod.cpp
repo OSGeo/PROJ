@@ -121,7 +121,7 @@ double proj_strtod(const char *str, char **endptr) {
     }
 
     /* First skip leading whitespace */
-    while (isspace(*p))
+    while (isspace(static_cast<unsigned char>(*p)))
         p++;
 
     /* Empty string? */
@@ -156,7 +156,7 @@ double proj_strtod(const char *str, char **endptr) {
         p++;
         break;
     default:
-        if (isdigit(*p) || '_' == *p || '.' == *p)
+        if (isdigit(static_cast<unsigned char>(*p)) || '_' == *p || '.' == *p)
             break;
         if (endptr)
             *endptr = const_cast<char *>(str);
@@ -175,7 +175,8 @@ double proj_strtod(const char *str, char **endptr) {
         p++;
 
     /* zero? */
-    if ((0 == *p) || nullptr == strchr("0123456789eE.", *p) || isspace(*p)) {
+    if ((0 == *p) || nullptr == strchr("0123456789eE.", *p) ||
+        isspace(static_cast<unsigned char>(*p))) {
         if (endptr)
             *endptr = const_cast<char *>(p);
         if (sign == -1)
@@ -184,7 +185,7 @@ double proj_strtod(const char *str, char **endptr) {
     }
 
     /* Now expect a (potentially zero-length) string of digits */
-    while (isdigit(*p) || ('_' == *p)) {
+    while (isdigit(static_cast<unsigned char>(*p)) || ('_' == *p)) {
         if ('_' == *p) {
             p++;
             continue;
@@ -226,7 +227,7 @@ double proj_strtod(const char *str, char **endptr) {
             return number;
         }
 
-        while (isdigit(*p) || '_' == *p) {
+        while (isdigit(static_cast<unsigned char>(*p)) || '_' == *p) {
             /* Don't let pathologically long fractions destroy precision */
             if ('_' == *p || num_digits_total > 17) {
                 p++;
@@ -279,7 +280,7 @@ double proj_strtod(const char *str, char **endptr) {
         } else if ('+' == *p) {
             sign = +1;
             p++;
-        } else if (!(isdigit(*p))) {
+        } else if (!(isdigit(static_cast<unsigned char>(*p)))) {
             if (endptr)
                 *endptr = const_cast<char *>(p);
             return HUGE_VAL;
@@ -287,7 +288,7 @@ double proj_strtod(const char *str, char **endptr) {
 
         /* Go on and read the exponent */
         n = 0;
-        while (isdigit(*p) || '_' == *p) {
+        while (isdigit(static_cast<unsigned char>(*p)) || '_' == *p) {
             if ('_' == *p) {
                 p++;
                 continue;

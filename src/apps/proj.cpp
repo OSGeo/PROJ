@@ -481,7 +481,7 @@ int main(int argc, char **argv) {
                 case 'w': /* -W for constant field width */
                 {
                     int c = arg[1];
-                    if (c != 0 && isdigit(c)) {
+                    if (c != 0 && isdigit(static_cast<unsigned char>(c))) {
                         set_rtodms(c - '0', *arg == 'W');
                         ++arg;
                     } else
