@@ -604,3 +604,5 @@ INSERT INTO "concatenated_operation_step" VALUES('EPSG','12191',1,'EPSG','10586'
 INSERT INTO "concatenated_operation_step" VALUES('EPSG','12191',2,'EPSG','11817',NULL);
 INSERT INTO "concatenated_operation_step" VALUES('EPSG','12261',1,'EPSG','12247',NULL);
 INSERT INTO "concatenated_operation_step" VALUES('EPSG','12261',2,'EPSG','9726',NULL);
+INSERT INTO "concatenated_operation_step" VALUES('EPSG','26017',1,'EPSG','26016',NULL);
+INSERT INTO "concatenated_operation_step" VALUES('EPSG','26017',2,'EPSG','1509',NULL);
