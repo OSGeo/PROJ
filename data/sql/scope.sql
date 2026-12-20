@@ -276,3 +276,4 @@ INSERT INTO "scope" VALUES('EPSG','1296','Merging of spatial data referenced to 
 INSERT INTO "scope" VALUES('EPSG','1297','Engineering survey and topographic mapping for transport applications.',0);
 INSERT INTO "scope" VALUES('EPSG','1298','Minerals management.',0);
 INSERT INTO "scope" VALUES('EPSG','1299','Geodesy. Defines LUREF from 2026.',0);
+INSERT INTO "scope" VALUES('EPSG','1300','Mapping of telecommunication assets.',0);
