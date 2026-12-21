@@ -183,7 +183,7 @@ PJ *PJ_PROJECTION(gs48) {
     P->phi0 = DEG_TO_RAD * 39.;
     Q->zcoeff = AB;
     P->es = 0.;
-    P->a = 6370997.;
+    P->ra = 1. / (P->a = 6370997.);
 
     return mod_ster_setup(P);
 }
@@ -211,11 +211,11 @@ PJ *PJ_PROJECTION(alsk) {
     P->phi0 = DEG_TO_RAD * 64.;
     if (P->es != 0.0) { /* fixed ellipsoid/sphere */
         Q->zcoeff = ABe;
-        P->a = 6378206.4;
+        P->ra = 1. / (P->a = 6378206.4);
         P->e = sqrt(P->es = 0.00676866);
     } else {
         Q->zcoeff = ABs;
-        P->a = 6370997.;
+        P->ra = 1. / (P->a = 6370997.);
     }
 
     return mod_ster_setup(P);
@@ -247,11 +247,11 @@ PJ *PJ_PROJECTION(gs50) {
     P->phi0 = DEG_TO_RAD * 45.;
     if (P->es != 0.0) { /* fixed ellipsoid/sphere */
         Q->zcoeff = ABe;
-        P->a = 6378206.4;
+        P->ra = 1. / (P->a = 6378206.4);
         P->e = sqrt(P->es = 0.00676866);
     } else {
         Q->zcoeff = ABs;
-        P->a = 6370997.;
+        P->ra = 1. / (P->a = 6370997.);
     }
 
     return mod_ster_setup(P);
