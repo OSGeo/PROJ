@@ -83,7 +83,7 @@ static const char *usage =
     "%s\nusage: %s [-dDeEfIlrstvwW [args]]\n"
     "              [[--area name_or_code] | [--bbox "
     "west_long,south_lat,east_long,north_lat]]\n"
-    "              [--authority {name}] [--3d]\n"
+    "              [--authority {name}] [--3d] [--help] [--show-pipeline]\n"
     "              [--accuracy {accuracy}] [--only-best[=yes|=no]] "
     "[--no-ballpark]\n"
     "              [--s_epoch {epoch}] [--t_epoch {epoch}]\n"
@@ -102,7 +102,7 @@ using namespace NS_PROJ::internal;
 /*                                                                      */
 /*      File processing function.                                       */
 /************************************************************************/
-static void process(FILE *fid)
+static void process(FILE *fid, bool showPipeline)
 
 {
     char line[MAX_LINE + 3], *s, pline[40];
@@ -110,6 +110,9 @@ static void process(FILE *fid)
     int nLineNumber = 0;
 
     while (true) {
+        std::string description;
+        std::string pipeline;
+        double transfAccuracy{-1};
         double z;
         ++nLineNumber;
         ++emess_dat.File_line;
@@ -203,6 +206,19 @@ static void process(FILE *fid)
             data.u = coord.xyz.x;
             data.v = coord.xyz.y;
             z = coord.xyz.z;
+            if (showPipeline) {
+                auto op = proj_trans_get_last_used_operation(transformation);
+                if (op != nullptr) {
+                    const auto pinfo = proj_pj_info(op);
+                    description = pinfo.description ? pinfo.description : "";
+                    const char *options[] = {"MULTILINE=YES", nullptr};
+                    const auto pipe = proj_as_proj_string(
+                        nullptr, op, PJ_PROJ_STRING_TYPE::PJ_PROJ_5, options);
+                    pipeline = pipe ? pipe : "";
+                    transfAccuracy = pinfo.accuracy;
+                    proj_destroy(op);
+                }
+            }
         }
 
         if (data.u == HUGE_VAL) /* error output */
@@ -263,6 +279,15 @@ static void process(FILE *fid)
             printf("%s", s);
         else
             printf("\n");
+        if (!pipeline.empty()) {
+            if (transfAccuracy >= 0) {
+                printf("%s, %g m\n%s\n", description.c_str(), transfAccuracy,
+                       pipeline.c_str());
+            } else {
+                printf("%s, unknown accuracy\n%s\n", description.c_str(),
+                       pipeline.c_str());
+            }
+        }
         fflush(stdout);
     }
 }
@@ -433,13 +458,17 @@ int main(int argc, char **argv) {
     bool onlyBestSet = false;
     bool errorIfBestTransformationNotAvailable = false;
     bool promoteTo3D = false;
+    bool showPipeline = false;
     std::string sourceEpoch;
     std::string targetEpoch;
 
     /* process run line arguments */
     while (--argc > 0) { /* collect run line arguments */
         ++argv;
-        if (strcmp(*argv, "--area") == 0) {
+        if (strcmp(*argv, "--help") == 0) {
+            (void)fprintf(stdout, usage, pj_get_release(), emess_dat.Prog_name);
+            std::exit(0);
+        } else if (strcmp(*argv, "--area") == 0) {
             ++argv;
             --argc;
             if (argc == 0) {
@@ -518,6 +547,8 @@ int main(int argc, char **argv) {
             errorIfBestTransformationNotAvailable = false;
         } else if (strcmp(*argv, "--3d") == 0) {
             promoteTo3D = true;
+        } else if (strcmp(*argv, "--show-pipeline") == 0) {
+            showPipeline = true;
         } else if (strcmp(*argv, "--s_epoch") == 0) {
             ++argv;
             --argc;
@@ -1038,7 +1069,7 @@ int main(int argc, char **argv) {
             emess_dat.File_name = *eargv;
         }
         emess_dat.File_line = 0;
-        process(fid);
+        process(fid, showPipeline);
         fclose(fid);
         emess_dat.File_name = nullptr;
     }

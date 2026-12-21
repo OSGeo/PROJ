@@ -13,7 +13,7 @@ Synopsis
 
     | **cs2cs** [**-eEfIlrstvwW** [args]]
     |           [[--area <name_or_code>] | [--bbox <west_long,south_lat,east_long,north_lat>]]
-    |           [--authority <name>] [--3d]
+    |           [--authority <name>] [--3d] [--help] [--show-pipeline]
     |           [--accuracy <accuracy>] [--only-best[=yes|=no]] [--no-ballpark]
     |           [--s_epoch {epoch}] [--t_epoch {epoch}]
     |           ([*+opt[=arg]* ...] [+to *+opt[=arg]* ...] | {source_crs} {target_crs})
@@ -229,6 +229,19 @@ The following control parameters can appear in any order:
     especially before PROJ 9.1, a mix of 2D and 3D CRS could lead to 2D or 3D
     transformations. Starting with PROJ 9.1, both CRS need to be 3D for vertical
     transformation to possibly happen.
+
+.. option:: --help
+
+    .. versionadded:: 9.10
+
+    Shows help in the standard out and exits.
+
+.. option:: --show-pipeline
+
+    .. versionadded:: 9.10
+
+    Shows the transformation description, accuracy and proj-pipeline
+    after the transformed values.
 
 .. option:: --s_epoch
 
