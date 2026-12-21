@@ -1600,6 +1600,34 @@ static size_t dummy_read_range_cbk(PJ_CONTEXT *, PROJ_NETWORK_HANDLE *,
     return 0;
 }
 
+// +proj=tinshift +file=https://.../xxx.gpkg opens the remote file through the
+// SQLite network VFS, which must not bypass the network enablement check done
+// by FileManager::open() for other remote resources.
+TEST(networking, tinshift_gpkg_url_network_disabled) {
+    for (const char *url : {"https://example.invalid/model.gpkg",
+                            "http://example.invalid/model.GPKG",
+                            "https://example.invalid/x?y.gpkg"}) {
+        auto ctx = proj_context_create();
+        proj_log_func(ctx, nullptr, silent_logger);
+        proj_context_set_enable_network(ctx, false);
+
+        bool networkActivity = false;
+        ASSERT_TRUE(proj_context_set_network_callbacks(
+            ctx, dummy_open_cbk, dummy_close_cbk, dummy_get_header_value_cbk,
+            dummy_read_range_cbk, &networkActivity));
+
+        const std::string str(std::string("+proj=tinshift +file=") + url);
+        auto P = proj_create(ctx, str.c_str());
+        EXPECT_EQ(P, nullptr) << str;
+        EXPECT_FALSE(networkActivity) << str;
+        proj_destroy(P);
+
+        proj_context_destroy(ctx);
+    }
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(networking, cache_basic) {
     if (!networkAccessOK) {
         return;

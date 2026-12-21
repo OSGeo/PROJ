@@ -48,6 +48,12 @@ TINShiftGeopackageFile::open(PJ_CONTEXT *ctx, const std::string &filename) {
         std::unique_ptr<TINShiftGeopackageFile>(new TINShiftGeopackageFile());
     if (internal::starts_with(filename, "http://") ||
         internal::starts_with(filename, "https://")) {
+        if (!proj_context_is_network_enabled(ctx)) {
+            throw TINShiftGeopackageException(
+                "Attempt at accessing remote resource not authorized. Either "
+                "set PROJ_NETWORK=ON or "
+                "proj_context_set_enable_network(ctx, TRUE)");
+        }
         poTinshift->sqlite_vfs_ = SQLite3VFS::createNetwork(ctx);
     }
 
