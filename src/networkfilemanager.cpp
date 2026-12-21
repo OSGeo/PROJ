@@ -48,6 +48,7 @@
 #include <stdlib.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <limits>
 #include <mutex>
 #include <string>
@@ -1283,7 +1284,17 @@ bool NetworkFile::get_props_from_headers(PJ_CONTEXT *ctx,
     if (contentRange) {
         const char *slash = strchr(contentRange, '/');
         if (slash) {
-            props.size = std::stoull(slash + 1);
+            // The total length can be "*" (RFC 9110) or be malformed: do not
+            // let std::stoull() throw through C callers (SQLite VFS).
+            const char *size = slash + 1;
+            if (!(*size >= '0' && *size <= '9'))
+                return false;
+            errno = 0;
+            char *endptr = nullptr;
+            const unsigned long long nSize = strtoull(size, &endptr, 10);
+            if (errno != 0 || endptr == size)
+                return false;
+            props.size = nSize;
 
             const char *lastModified = ctx->networking.get_header_value(
                 ctx, handle, "Last-Modified", ctx->networking.user_data);
@@ -1304,6 +1315,16 @@ bool NetworkFile::get_props_from_headers(PJ_CONTEXT *ctx,
 // ---------------------------------------------------------------------------
 
 std::unique_ptr<File> NetworkFile::open(PJ_CONTEXT *ctx, const char *filename) {
+    // Defense in depth: FileManager::open() already checks this, but other
+    // callers of pj_network_file_open() (e.g. the SQLite network VFS used by
+    // +proj=tinshift +file=https://.../xxx.gpkg) must not be able to bypass it.
+    if (!proj_context_is_network_enabled(ctx)) {
+        pj_log(ctx, PJ_LOG_ERROR,
+               "Attempt at accessing remote resource not authorized. Either "
+               "set PROJ_NETWORK=ON or "
+               "proj_context_set_enable_network(ctx, TRUE)");
+        return nullptr;
+    }
     FileProperties props;
     if (gNetworkChunkCache.get(ctx, filename, 0, props)) {
         return std::unique_ptr<File>(new NetworkFile(
@@ -1675,6 +1696,19 @@ CurlFileHandle::CurlFileHandle(PJ_CONTEXT *ctx, const char *url, CURL *handle)
     // Enable following redirections.  Requires libcurl 7.10.1 at least.
     CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 1));
     CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_MAXREDIRS, 10));
+
+    // Only allow HTTP(S), including after redirects.
+#if CURL_AT_LEAST_VERSION(7, 85, 0)
+    CHECK_RET(ctx,
+              curl_easy_setopt(handle, CURLOPT_PROTOCOLS_STR, "http,https"));
+    CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_REDIR_PROTOCOLS_STR,
+                                    "http,https"));
+#else
+    CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_PROTOCOLS,
+                                    (long)(CURLPROTO_HTTP | CURLPROTO_HTTPS)));
+    CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_REDIR_PROTOCOLS,
+                                    (long)(CURLPROTO_HTTP | CURLPROTO_HTTPS)));
+#endif
 
     if (getenv("PROJ_UNSAFE_SSL")) {
         CHECK_RET(ctx, curl_easy_setopt(handle, CURLOPT_SSL_VERIFYPEER, 0L));
