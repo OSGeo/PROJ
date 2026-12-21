@@ -651,6 +651,35 @@ TEST(networking, custom) {
 
 // ---------------------------------------------------------------------------
 
+TEST(networking, download_rejects_directory_component) {
+    auto ctx = proj_context_create();
+    proj_log_level(ctx, PJ_LOG_NONE);
+    proj_grid_cache_set_enable(ctx, false);
+    proj_context_set_enable_network(ctx, true);
+    proj_context_set_url_endpoint(ctx, "https://foo");
+    // No event is registered, so any network access fails the exchange.
+    ExchangeWithCallback exchange;
+    ASSERT_TRUE(proj_context_set_network_callbacks(ctx, open_cbk, close_cbk,
+                                                   get_header_value_cbk,
+                                                   read_range_cbk, &exchange));
+
+    // The last component of the URL names the file created in the
+    // user-writable directory, so it must not be able to point outside of it.
+    // '\' is a directory separator on Windows.
+    for (const char *name : {"a\\..\\..\\my.tif", "a/..\\..\\my.tif",
+                             "https://foo/a/..\\my.tif", "https://foo/.."}) {
+        EXPECT_FALSE(proj_is_download_needed(ctx, name, false)) << name;
+        EXPECT_FALSE(proj_download_file(ctx, name, false, nullptr, nullptr))
+            << name;
+    }
+
+    EXPECT_TRUE(exchange.allConsumedAndNoError());
+
+    proj_context_destroy(ctx);
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(networking, getfilesize) {
     auto ctx = proj_context_create();
     proj_grid_cache_set_enable(ctx, false);

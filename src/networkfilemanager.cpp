@@ -2530,6 +2530,30 @@ void proj_grid_cache_clear(PJ_CONTEXT *ctx) {
 
 // ---------------------------------------------------------------------------
 
+/** Return the name under which the resource pointed to by url is cached in
+ * the PROJ user-writable directory, or an empty string if the last component
+ * of url cannot be used as a plain filename.
+ */
+static std::string get_cached_filename(PJ_CONTEXT *ctx,
+                                       const std::string &url) {
+    const auto pos = url.rfind('/');
+    if (pos != std::string::npos) {
+        const auto filename(url.substr(pos + 1));
+        // '\\' is also a directory separator on Windows, so a last component
+        // such as "foo\\..\\..\\bar.tif" would otherwise resolve outside of
+        // the user-writable directory.
+        if (!filename.empty() && filename != "." && filename != ".." &&
+            filename.find('\\') == std::string::npos) {
+            return filename;
+        }
+    }
+    pj_log(ctx, PJ_LOG_ERROR, "%s does not end with a usable filename",
+           url.c_str());
+    return std::string();
+}
+
+// ---------------------------------------------------------------------------
+
 /** Return if a file must be downloaded or is already available in the
  * PROJ user-writable directory.
  *
@@ -2568,12 +2592,12 @@ int proj_is_download_needed(PJ_CONTEXT *ctx, const char *url_or_filename,
     }
 
     const auto url(build_url(ctx, url_or_filename));
-    const char *filename = strrchr(url.c_str(), '/');
-    if (filename == nullptr)
+    const auto filename(get_cached_filename(ctx, url));
+    if (filename.empty())
         return false;
     const auto localFilename(
         std::string(proj_context_get_user_writable_directory(ctx, false)) +
-        filename);
+        '/' + filename);
 
     auto f = NS_PROJ::FileManager::open(ctx, localFilename.c_str(),
                                         NS_PROJ::FileAccess::READ_ONLY);
@@ -2714,23 +2738,25 @@ int proj_download_file(PJ_CONTEXT *ctx, const char *url_or_filename,
         pj_log(ctx, PJ_LOG_ERROR, "Networking capabilities are not enabled");
         return false;
     }
+
+    const auto url(build_url(ctx, url_or_filename));
+    const auto filename(get_cached_filename(ctx, url));
+    if (filename.empty())
+        return false;
+
     if (!proj_is_download_needed(ctx, url_or_filename, ignore_ttl_setting)) {
         return true;
     }
 
-    const auto url(build_url(ctx, url_or_filename));
-    const char *lastSlash = strrchr(url.c_str(), '/');
-    if (lastSlash == nullptr)
-        return false;
     const auto localFilename(
-        std::string(proj_context_get_user_writable_directory(ctx, true)) +
-        lastSlash);
+        std::string(proj_context_get_user_writable_directory(ctx, true)) + '/' +
+        filename);
 
     // Evict potential existing (empty) entry from ctx->lookupedFiles if we
     // have tried previously from accessing the non-existing local file.
     // Cf https://github.com/OSGeo/PROJ/issues/4397
     {
-        const char *short_filename = lastSlash + 1;
+        const char *short_filename = filename.c_str();
         auto iter = ctx->lookupedFiles.find(short_filename);
         if (iter != ctx->lookupedFiles.end()) {
             ctx->lookupedFiles.erase(iter);
