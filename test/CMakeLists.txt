@@ -78,6 +78,7 @@ proj_add_gie_test("tinshift" "gie/tinshift.gie")
 proj_add_gie_test("tinshift_gpkg" "gie/tinshift_gpkg.gie")
 proj_add_gie_test("spilhaus" "gie/spilhaus.gie")
 proj_add_gie_test("epsg_no_grid" "gie/epsg_no_grid.gie")
+proj_add_gie_test("interrupted" "gie/interrupted.gie")
 
 if(CURL_ENABLED AND RUN_NETWORK_DEPENDENT_TESTS)
 proj_add_gie_network_dependent_test("tinshift_gpkg_network" "gie/tinshift_gpkg_network.gie" 2.0)
@@ -145,5 +146,3 @@ add_subdirectory(benchmark)
 if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/fuzzers")
   add_subdirectory(fuzzers)
 endif()
-
-
