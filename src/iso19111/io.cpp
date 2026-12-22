@@ -60,6 +60,7 @@
 #include "operation/oputils.hpp"
 #include "operation/parammappings.hpp"
 
+#include "proj/internal/context_state_guard.hpp"
 #include "proj/internal/coordinatesystem_internal.hpp"
 #include "proj/internal/datum_internal.hpp"
 #include "proj/internal/internal.hpp"
@@ -12483,6 +12484,24 @@ struct PJContextHolder {
 BaseObjectNNPtr
 PROJStringParser::createFromPROJString(const std::string &projString) {
 
+    // Increments the recursion counter of the context, and decrements it when
+    // going out of scope, including during stack unwinding.
+    struct RecursionCounterGuard {
+        PJ_CONTEXT *m_ctxt;
+
+        explicit RecursionCounterGuard(PJ_CONTEXT *ctxtIn) : m_ctxt(ctxtIn) {
+            ++m_ctxt->projStringParserCreateFromPROJStringRecursionCounter;
+        }
+
+        ~RecursionCounterGuard() {
+            --m_ctxt->projStringParserCreateFromPROJStringRecursionCounter;
+        }
+
+        RecursionCounterGuard(const RecursionCounterGuard &) = delete;
+        RecursionCounterGuard &
+        operator=(const RecursionCounterGuard &) = delete;
+    };
+
     // In some abnormal situations involving init=epsg:XXXX syntax, we could
     // have infinite loop
     if (d->ctx_ &&
@@ -12675,9 +12694,11 @@ PROJStringParser::createFromPROJString(const std::string &projString) {
         if (!init) {
             throw ParsingException("out of memory");
         }
-        ctx->projStringParserCreateFromPROJStringRecursionCounter++;
-        paralist *list = pj_expand_init(ctx, init);
-        ctx->projStringParserCreateFromPROJStringRecursionCounter--;
+        paralist *list = nullptr;
+        {
+            RecursionCounterGuard recursionCounterGuard(ctx);
+            list = pj_expand_init(ctx, init);
+        }
         if (!list) {
             free(init);
             throw ParsingException("cannot expand " + projString);
@@ -12806,28 +12827,28 @@ PROJStringParser::createFromPROJString(const std::string &projString) {
         throw ParsingException("out of memory");
     }
 
-    // Backup error logger and level, and install temporary handler
-    auto old_logger = pj_context->logger;
-    auto old_logger_app_data = pj_context->logger_app_data;
-    auto log_level = proj_log_level(pj_context, PJ_LOG_ERROR);
-    proj_log_func(pj_context, &logger, Logger::log);
+    PJ *pj = nullptr;
+    {
+        // Install a temporary error handler that points to a variable of the
+        // current stack frame. pj_create_internal() may throw: the guards
+        // restore the error handler, the log level and the recursion counter
+        // when leaving this block, including during stack unwinding.
+        ContextStateGuard contextStateGuard(pj_context);
+        proj_log_level(pj_context, PJ_LOG_ERROR);
+        proj_log_func(pj_context, &logger, Logger::log);
 
-    if (pj_context != d->ctx_) {
-        proj_context_use_proj4_init_rules(pj_context, d->usePROJ4InitRules_);
+        if (pj_context != d->ctx_) {
+            proj_context_use_proj4_init_rules(pj_context,
+                                              d->usePROJ4InitRules_);
+        }
+        RecursionCounterGuard recursionCounterGuard(pj_context);
+        pj = pj_create_internal(
+            pj_context, (projString.find("type=crs") != std::string::npos
+                             ? projString + " +disable_grid_presence_check"
+                             : projString)
+                            .c_str());
     }
-    pj_context->projStringParserCreateFromPROJStringRecursionCounter++;
-    auto pj = pj_create_internal(
-        pj_context, (projString.find("type=crs") != std::string::npos
-                         ? projString + " +disable_grid_presence_check"
-                         : projString)
-                        .c_str());
-    pj_context->projStringParserCreateFromPROJStringRecursionCounter--;
     valid = pj != nullptr;
-
-    // Restore initial error logger and level
-    proj_log_level(pj_context, log_level);
-    pj_context->logger = old_logger;
-    pj_context->logger_app_data = old_logger_app_data;
 
     // Remove parameters not understood by PROJ.
     if (valid && d->steps_.size() == 1) {

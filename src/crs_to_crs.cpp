@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <limits>
 
+#include "proj/internal/context_state_guard.hpp"
 #include "proj/internal/internal.hpp"
 
 using namespace NS_PROJ::internal;
@@ -593,12 +594,14 @@ PJ *proj_create_crs_to_crs_from_pj(PJ_CONTEXT *ctx, const PJ *source_crs,
 
     ctx->forceOver = forceOver;
 
-    const int old_debug_level = ctx->debug_level;
-    if (errorIfBestTransformationNotAvailable ||
-        warnIfBestTransformationNotAvailable)
-        ctx->debug_level = PJ_LOG_NONE;
-    PJ *P = proj_list_get(ctx, op_list, 0);
-    ctx->debug_level = old_debug_level;
+    PJ *P = nullptr;
+    {
+        ContextStateGuard contextStateGuard(ctx);
+        if (errorIfBestTransformationNotAvailable ||
+            warnIfBestTransformationNotAvailable)
+            ctx->debug_level = PJ_LOG_NONE;
+        P = proj_list_get(ctx, op_list, 0);
+    }
     assert(P);
 
     if (P != nullptr) {
@@ -624,9 +627,12 @@ PJ *proj_create_crs_to_crs_from_pj(PJ_CONTEXT *ctx, const PJ *source_crs,
             !errorIfBestTransformationNotAvailable &&
             !proj_coordoperation_is_instantiable(ctx, P)) {
             for (int i = 1; i < op_count; ++i) {
-                ctx->debug_level = PJ_LOG_NONE;
-                PJ *candidate = proj_list_get(ctx, op_list, i);
-                ctx->debug_level = old_debug_level;
+                PJ *candidate = nullptr;
+                {
+                    ContextStateGuard contextStateGuard(ctx);
+                    ctx->debug_level = PJ_LOG_NONE;
+                    candidate = proj_list_get(ctx, op_list, i);
+                }
                 if (candidate &&
                     proj_coordoperation_is_instantiable(ctx, candidate)) {
                     pj_warn_about_missing_grid(P);
@@ -682,12 +688,15 @@ PJ *proj_create_crs_to_crs_from_pj(PJ_CONTEXT *ctx, const PJ *source_crs,
         pj_warn_about_missing_grid(P);
     }
 
-    if (errorIfBestTransformationNotAvailable ||
-        warnIfBestTransformationNotAvailable)
-        ctx->debug_level = PJ_LOG_NONE;
-    auto preparedOpList =
-        pj_create_prepared_operations(ctx, source_crs, target_crs, op_list);
-    ctx->debug_level = old_debug_level;
+    std::vector<PJCoordOperation> preparedOpList;
+    {
+        ContextStateGuard contextStateGuard(ctx);
+        if (errorIfBestTransformationNotAvailable ||
+            warnIfBestTransformationNotAvailable)
+            ctx->debug_level = PJ_LOG_NONE;
+        preparedOpList =
+            pj_create_prepared_operations(ctx, source_crs, target_crs, op_list);
+    }
 
     ctx->forceOver = false;
     proj_list_destroy(op_list);
@@ -755,10 +764,13 @@ PJ *proj_create_crs_to_crs_from_pj(PJ_CONTEXT *ctx, const PJ *source_crs,
 
             if (op_list) {
                 ctx->forceOver = forceOver;
-                ctx->debug_level = PJ_LOG_NONE;
-                auto preparedOpList2 = pj_create_prepared_operations(
-                    ctx, source_crs, target_crs, op_list);
-                ctx->debug_level = old_debug_level;
+                std::vector<PJCoordOperation> preparedOpList2;
+                {
+                    ContextStateGuard contextStateGuard(ctx);
+                    ctx->debug_level = PJ_LOG_NONE;
+                    preparedOpList2 = pj_create_prepared_operations(
+                        ctx, source_crs, target_crs, op_list);
+                }
                 ctx->forceOver = false;
                 proj_list_destroy(op_list);
 
