@@ -6409,7 +6409,23 @@ expect  -226369.395133403 110218.523796521
 accept  -2 -1
 expect  -226369.395133403 -110218.523796521
 
+# Near the poles, positive longitude must still give positive easting.
+# The tighter tolerance distinguishes the result from zero and negative values.
+tolerance 0.001 mm
+accept  90 89.999999999
+expect  0.000171461 10188338.542199645
+accept  90 -89.999999999
+expect  0.000171461 -10188338.542199645
+accept  90 90
+expect  0 10188338.542313952
+tolerance 0.1 mm
+
 direction inverse
+# Reference from the implicit P6 equation evaluated at high precision.
+accept  17.146072892 10188327.111678572
+expect  90 89.9999
+accept  -17.146072892 -10188327.111678572
+expect  -90 -89.9999
 accept  200 100
 expect  0.001766713 0.000907296
 accept  200 -100

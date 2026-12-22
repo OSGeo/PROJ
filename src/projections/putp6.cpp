@@ -19,10 +19,31 @@ PROJ_HEAD(putp6p, "Putnins P6'") "\n\tPCyl, Sph";
 #define NITER 10
 #define CON_POLE 1.732050807568877 /* sqrt(3) */
 
+// For P6 only, F(t) = (4 - sqrt(1 + t*t))*t - asinh(t) has zero
+// derivative at s = sqrt(3). Expand (F(s) - F(s-u)) / u^2 near the pole
+// to avoid subtracting nearly equal values in the Newton iteration.
+static double polar_factor(double u) {
+    return sqrt(3.) / 2 - u * (1. / 24 + u * sqrt(3.) / 128);
+}
+
 static PJ_XY putp6_s_forward(PJ_LP lp, PJ *P) { /* Spheroidal, forward */
     PJ_XY xy = {0.0, 0.0};
     struct pj_putp6 *Q = static_cast<struct pj_putp6 *>(P->opaque);
     int i;
+
+    const double delta = M_HALFPI - fabs(lp.phi);
+    if (Q->A == 4 && delta >= 0 && delta < 1e-4) {
+        // u^2 * polar_factor(u) = B * (1 - cos(delta)).
+        const double chord = sqrt(2 * Q->B) * sin(delta / 2);
+        double u = chord / sqrt(polar_factor(0));
+        for (int j = 0; j < 2; ++j)
+            u = chord / sqrt(polar_factor(u));
+        const double t = sqrt(3.) - u;
+        // Rationalize 2 - sqrt(1 + t*t) to preserve small eastings.
+        xy.x = Q->C_x * lp.lam * u * (sqrt(3.) + t) / (2 + sqrt(1 + t * t));
+        xy.y = copysign(Q->C_y * t, lp.phi);
+        return xy;
+    }
 
     const double p = Q->B * sin(lp.phi);
     lp.phi *= 1.10265779;
@@ -58,6 +79,14 @@ static PJ_LP putp6_s_inverse(PJ_XY xy, PJ *P) { /* Spheroidal, inverse */
 
     lp.phi = xy.y / Q->C_y;
     r = sqrt(1. + lp.phi * lp.phi);
+    const double u = sqrt(3.) - fabs(lp.phi);
+    if (Q->A == 4 && u >= 0 && u < 1.2e-4) {
+        lp.lam = u == 0 ? 0 : xy.x * (2 + r) /
+                                  (Q->C_x * u * (sqrt(3.) + fabs(lp.phi)));
+        const double delta = 2 * asin(u * sqrt(polar_factor(u) / (2 * Q->B)));
+        lp.phi = copysign(M_HALFPI - delta, xy.y);
+        return lp;
+    }
     lp.lam = xy.x / (Q->C_x * (Q->D - r));
     lp.phi = aasin(P->ctx, ((Q->A - r) * lp.phi - log(lp.phi + r)) / Q->B);
 
