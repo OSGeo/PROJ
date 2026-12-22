@@ -430,7 +430,7 @@ static PJ_CONSTRUCTOR locate_constructor(const char *name) {
         ;
     if (nullptr == s)
         return nullptr;
-    return (PJ_CONSTRUCTOR)operations[i].proj;
+    return operations[i].proj;
 }
 
 PJ *pj_init_ctx_with_allow_init_epsg(PJ_CONTEXT *ctx, int argc, char **argv,
