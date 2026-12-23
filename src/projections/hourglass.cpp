@@ -98,6 +98,8 @@ PJ *PJ_PROJECTION(hourglass) {
     if (nullptr == Q)
         return pj_hourglass_destructor(P, PROJ_ERR_OTHER /*ENOMEM*/);
     P->opaque = Q;
+    P->destructor = pj_hourglass_destructor;
+
     Q->outinvalid = 1;
     if (pj_param(P->ctx, P->params, "toutinvalid").i) {
         Q->outinvalid = pj_param(P->ctx, P->params, "ioutinvalid").i;
