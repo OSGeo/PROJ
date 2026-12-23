@@ -88,7 +88,15 @@ static PJ *interrupted_destructor(PJ *P, int errlev) { /* Destructor */
         return nullptr;
     if (nullptr == P->opaque)
         return pj_default_destructor(P, errlev);
-    proj_destroy(static_cast<struct pj_interrupted_data *>(P->opaque)->base_pj);
+    auto obj = static_cast<struct pj_interrupted_data *>(P->opaque);
+    proj_destroy(obj->base_pj);
+    {
+        // "empty" the vectors
+        std::vector<double>().swap(obj->lam_borders);
+        std::vector<double>().swap(obj->lam_centers);
+        std::vector<double>().swap(obj->x_borders);
+        std::vector<double>().swap(obj->x_centers);
+    }
 
     return pj_default_destructor(P, errlev);
 }
@@ -107,7 +115,7 @@ PJ *PJ_PROJECTION(interrupted) {
     }
     if (base != "cass" && base != "poly" && base != "sinu" && base != "tmerc") {
         proj_log_error(P, _("Invalid value for base parameter"));
-        return pj_default_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+        return interrupted_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
     }
     std::vector<double> sizes;
     if (pj_param(P->ctx, P->params, "tgores").i) {
@@ -118,9 +126,9 @@ PJ *PJ_PROJECTION(interrupted) {
             if (gore.empty())
                 continue;
             double d = NS_PROJ::internal::c_locale_stod(gore, success);
-            if (!success) {
+            if (!success || d <= 0) {
                 proj_log_error(P, _("Invalid value for gores parameter"));
-                return pj_default_destructor(
+                return interrupted_destructor(
                     P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
             }
             sizes.push_back(d);
@@ -134,7 +142,7 @@ PJ *PJ_PROJECTION(interrupted) {
     }
     if (sizes.empty()) {
         proj_log_error(P, _("Invalid 0 gores"));
-        return pj_default_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+        return interrupted_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
     }
 
     auto get_fun_ptr = [&base]() {
