@@ -438,6 +438,8 @@ PJ_XYZ gridshiftData::grid_interpolate(PJ_CONTEXT *ctx, const std::string &type,
                                     gridInfo.idxSampleXYZ.data(),
                                     gridInfo.shifts.data(), nodataFound) ||
                     nodataFound) {
+                    // gridInfo.shifts may have been partially overwritten
+                    gridInfo.lastIdxXY = IXY{-1, -1};
                     return val;
                 }
                 gridInfo.lastIdxXY = indxy;
@@ -463,6 +465,7 @@ PJ_XYZ gridshiftData::grid_interpolate(PJ_CONTEXT *ctx, const std::string &type,
                     if (!grid->valuesAt(indxy.x, indxy.y, 2, 2, 1, &idxSampleZ,
                                         gridInfo.shifts.data(), nodataFound) ||
                         nodataFound) {
+                        gridInfo.lastIdxXY = IXY{-1, -1};
                         return val;
                     }
                     gridInfo.lastIdxXY = indxy;
@@ -505,6 +508,7 @@ PJ_XYZ gridshiftData::grid_interpolate(PJ_CONTEXT *ctx, const std::string &type,
                                     gridInfo.idxSampleXYZ.data(),
                                     gridInfo.shifts.data(), nodataFound) ||
                     nodataFound) {
+                    gridInfo.lastIdxXY = IXY{-1, -1};
                     return val;
                 }
                 gridInfo.lastIdxXY = indxy;
@@ -549,6 +553,7 @@ PJ_XYZ gridshiftData::grid_interpolate(PJ_CONTEXT *ctx, const std::string &type,
                     if (!grid->valuesAt(indxy.x, indxy.y, 3, 3, 1, &idxSampleZ,
                                         gridInfo.shifts.data(), nodataFound) ||
                         nodataFound) {
+                        gridInfo.lastIdxXY = IXY{-1, -1};
                         return val;
                     }
                     gridInfo.lastIdxXY = indxy;
