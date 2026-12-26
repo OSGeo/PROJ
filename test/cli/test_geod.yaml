@@ -1,0 +1,36 @@
+exe: geod
+tests:
+
+- comment: Inverse input defaults to latitude first
+  args: -I +ellps=WGS84 -p -f %.6f
+  in: 24.1873743 120.8710656 24.182822 120.866551
+  out: "222.295150\t42.293300\t681.651"
+
+- comment: Read longitude first for both points in inverse mode
+  args: -c 1,2 +ellps=WGS84 -p -f %.6f -I
+  in: 120.8710656 24.1873743 120.866551 24.182822
+  out: "222.295150\t42.293300\t681.651"
+
+- comment: Keep direct azimuth, distance, output order and trailing text
+  args: -c 1,2 +ellps=WGS84 -a -f %.6f
+  in: |
+    # route
+    71d07'W 42d15'N 45 5000 Boston
+  out: "# route\n42.250000\t-71.116667\t42.281821\t-71.073803\t45.000000\t-134.971171\t5000.000 Boston"
+
+- comment: Explicit latitude first in direct mode
+  args: -c 2,1 +ellps=WGS84 -f %.6f
+  in: 42d15'N 71d07'W 45 5000
+  out: "42.281821\t-71.073803\t-134.971171"
+
+- comment: Reject a repeated column
+  args: -c 1,1 +ellps=WGS84
+  grep: "expected"
+  stderr: "expected 1,2 or 2,1 for -c"
+  exitcode: 1
+
+- comment: Reject missing input order
+  args: +ellps=WGS84 -c
+  grep: "missing"
+  stderr: "missing argument for -c"
+  exitcode: 1
