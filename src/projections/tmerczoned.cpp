@@ -86,7 +86,16 @@ PJ *PJ_PROJECTION(tmerczoned) {
     P->fwd = tmerczoned_forward;
     P->inv = tmerczoned_inverse;
 
+    if (!pj_param(P->ctx, P->params, "twidth").i) {
+        proj_log_error(P, _("Missing parameter width."));
+        return tmerczoned_destructor(P, PROJ_ERR_INVALID_OP_MISSING_ARG);
+    }
     Q->zoneWidth = pj_param(P->ctx, P->params, "dwidth").f * DEG_TO_RAD;
+    if (!(Q->zoneWidth > 0 && Q->zoneWidth <= 2 * M_PI)) {
+        proj_log_error(P, _("Invalid value for width: it should be in "
+                            "]0, 360] degrees."));
+        return tmerczoned_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+    }
     Q->zoneCount = static_cast<int>(M_PI / Q->zoneWidth);
 
     // Scaled to unit sphere/ellipsoid
@@ -101,6 +110,7 @@ PJ *PJ_PROJECTION(tmerczoned) {
 
         Q->tmerc->ctx = P->ctx;
         Q->tmerc->k0 = P->k0;
+        Q->tmerc->phi0 = P->phi0;
 
         pj_calc_ellipsoid_params(Q->tmerc, P->a, P->es);
 
