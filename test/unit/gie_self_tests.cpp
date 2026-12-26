@@ -466,6 +466,26 @@ TEST(gie, info_functions) {
     ASSERT_EQ(std::string("-114d35'29.612\""),
               proj_rtodms2(&buf[0], 16, -2.0, 0, 0));
 
+    // Buffer truncated down to exactly the length of the trailing suffix.
+    // The trailing-zero trim must stop at the start of the formatted text
+    // instead of scanning backwards out of the buffer. 1e-6 radian gives
+    // 0 degrees, 0 minutes and a non-zero seconds value, so the formatted
+    // text starts with '0'. padded[0] and padded[1] are canaries placed
+    // before the buffer handed to proj_rtodms2().
+    {
+        std::vector<char> padded{'X', '0', 0, 0, 0, 0};
+        ASSERT_EQ(std::string("0d0"),
+                  proj_rtodms2(&padded[2], 4, 1e-6, 'N', 'S'));
+        ASSERT_EQ(padded[0], 'X');
+        ASSERT_EQ(padded[1], '0');
+    }
+    {
+        std::vector<char> padded{'X', '0', 0, 0, 0, 0};
+        ASSERT_EQ(std::string("0d"), proj_rtodms2(&padded[2], 3, 1e-6, 0, 0));
+        ASSERT_EQ(padded[0], 'X');
+        ASSERT_EQ(padded[1], '0');
+    }
+
     /* we can't expect perfect numerical accuracy so testing with a tolerance */
     ASSERT_NEAR(-2.0, proj_dmstor(&buf[0], NULL), 1e-7);
 
