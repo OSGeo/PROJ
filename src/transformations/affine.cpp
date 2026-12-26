@@ -238,13 +238,21 @@ PJ *PJ_TRANSFORMATION(geogoffset, 0 /* no need for ellipsoid */) {
     P->fwd = forward_2d;
     P->inv = reverse_2d;
 
-    P->left = PJ_IO_UNITS_RADIANS;
-    P->right = PJ_IO_UNITS_RADIANS;
-
     /* read args */
     Q->xoff = pj_param(P->ctx, P->params, "ddlon").f * ARCSEC_TO_RAD;
     Q->yoff = pj_param(P->ctx, P->params, "ddlat").f * ARCSEC_TO_RAD;
     Q->zoff = pj_param(P->ctx, P->params, "ddh").f;
+
+    /* With only a height offset (Vertical Offset method), the horizontal
+     * coordinates are left untouched, so their unit does not matter. This
+     * allows the step to follow a step that outputs degrees. */
+    if (Q->xoff == 0 && Q->yoff == 0) {
+        P->left = PJ_IO_UNITS_WHATEVER;
+        P->right = PJ_IO_UNITS_WHATEVER;
+    } else {
+        P->left = PJ_IO_UNITS_RADIANS;
+        P->right = PJ_IO_UNITS_RADIANS;
+    }
 
     return P;
 }
