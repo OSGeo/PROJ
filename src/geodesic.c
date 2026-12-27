@@ -18,7 +18,7 @@
  *
  * See the comments in geodesic.h for documentation.
  *
- * Copyright (c) Charles Karney (2012-2025) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2012-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  */
@@ -71,18 +71,15 @@ static void Init(void) {
 #else
     pi = atan2(0.0, -1.0);
 #endif
-    maxit1 = 20;
-    maxit2 = maxit1 + digits + 10;
+    maxit1 = 50;
+    maxit2 = maxit1 + digits + 15;
     tiny = sqrt(realmin);
     tol0 = epsilon;
-    /* Increase multiplier in defn of tol1 from 100 to 200 to fix inverse case
-     * 52.784459512564 0 -52.784459512563990912 179.634407464943777557
-     * which otherwise failed for Visual Studio 10 (Release and Debug) */
-    tol1 = 200 * tol0;
+    tol1 = 100 * tol0;
     tol2 = sqrt(tol0);
     /* Check on bisection interval */
-    tolb = tol0;
-    xthresh = 1000 * tol2;
+    tolb = tol0/32768;
+    xthresh = 10 * tol0;
     degree = pi/hd;
     NaN = nan("0");
     init = 1;
