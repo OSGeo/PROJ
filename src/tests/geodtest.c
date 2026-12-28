@@ -4,7 +4,7 @@
  *
  * Run these tests by configuring with cmake and running "make test".
  *
- * Copyright (c) Charles Karney (2015-2025) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2015-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  **********************************************************************/
@@ -894,6 +894,23 @@ static int GeodSolve100(void) {
   return result;
 }
 
+static int GeodSolve102(void) {
+  /* Check failures found on 2026-10-20 by Gregory Constantine in
+   * https://github.com/geographiclib/geographiclib/issues/57
+   * This includes GeodSolve104 */
+  double azi1, azi2, s12;
+  struct geod_geodesic g;
+  int result = 0;
+  geod_init(&g, wgs84_a, wgs84_f);
+  geod_inverse(&g, 0.0, 0.0, 1e-17, 179.3964850945431,
+               &s12, &azi1, &azi2);
+  result += checkEquals(s12, 19970325.37082763, 0.5e-8 );
+  geod_inverse(&g, 0.0, 0.0, 1e-17, 179.396486,
+               &s12, &azi1, &azi2);
+  result += checkEquals(s12, 19970325.47162263, 0.5e-8 );
+  return result;
+}
+
 static int Planimeter0(void) {
   /* Check fix for pole-encircling bug found 2011-03-16 */
   double pa[4][2] = {{89, 0}, {89, 90}, {89, 180}, {89, 270}};
@@ -1202,6 +1219,7 @@ int main(void) {
   if ((i = GeodSolve96())) {++n; printf("GeodSolve96 fail: %d\n", i);}
   if ((i = GeodSolve99())) {++n; printf("GeodSolve99 fail: %d\n", i);}
   if ((i = GeodSolve100())) {++n; printf("GeodSolve100 fail: %d\n", i);}
+  if ((i = GeodSolve102())) {++n; printf("GeodSolve102 fail: %d\n", i);}
   if ((i = Planimeter0())) {++n; printf("Planimeter0 fail: %d\n", i);}
   if ((i = Planimeter5())) {++n; printf("Planimeter5 fail: %d\n", i);}
   if ((i = Planimeter6())) {++n; printf("Planimeter6 fail: %d\n", i);}
