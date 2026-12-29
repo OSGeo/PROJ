@@ -37,6 +37,7 @@ struct pj_omerc_data {
     double A, B, E, AB, ArB, BrA, rB, singam, cosgam, sinrot, cosrot;
     double v_pole_n, v_pole_s, u_0;
     int no_rot;
+    bool sphericalTwoPoint;
 };
 } // anonymous namespace
 
@@ -61,7 +62,9 @@ static PJ_XY omerc_e_forward(PJ_LP lp, PJ *P) { /* Ellipsoidal, forward */
         }
         v = 0.5 * Q->ArB * log((1. - U) / (1. + U));
         const double temp = cos(Q->B * lp.lam);
-        if (fabs(temp) < TOL) {
+        // On the sphere, the sign of u at a quarter turn from the
+        // equator crossing depends on the latitude as well as longitude.
+        if (!Q->sphericalTwoPoint && fabs(temp) < TOL) {
             u = Q->A * lp.lam;
         } else {
             u = Q->ArB * atan2((S * Q->cosgam + V * Q->singam), temp);
@@ -153,7 +156,6 @@ PJ *PJ_PROJECTION(omerc) {
         phi1 = pj_param(P->ctx, P->params, "rlat_1").f;
         lam2 = pj_param(P->ctx, P->params, "rlon_2").f;
         phi2 = pj_param(P->ctx, P->params, "rlat_2").f;
-        con = fabs(phi1);
 
         if (fabs(phi1) > M_HALFPI - TOL) {
             proj_log_error(
@@ -176,7 +178,7 @@ PJ *PJ_PROJECTION(omerc) {
                                          PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
         }
 
-        if (con <= TOL) {
+        if (P->es != 0 && fabs(phi1) <= TOL) {
             proj_log_error(
                 P,
                 _("Invalid value for lat_1: lat_1 should be different from 0"));
@@ -196,8 +198,13 @@ PJ *PJ_PROJECTION(omerc) {
         proj_log_trace(P, _("lon_0 is ignored."));
     }
 
+    Q->sphericalTwoPoint = P->es == 0 && !alp && !gam;
     com = sqrt(P->one_es);
-    if (fabs(P->phi0) > EPS) {
+    if (Q->sphericalTwoPoint) {
+        Q->A = P->k0;
+        Q->B = Q->E = 1.;
+        D = 1. / cos(P->phi0);
+    } else if (fabs(P->phi0) > EPS) {
         sinph0 = sin(P->phi0);
         cosph0 = cos(P->phi0);
         con = 1. - P->es * sinph0 * sinph0;
@@ -248,6 +255,34 @@ PJ *PJ_PROJECTION(omerc) {
         }
 
         P->lam0 = lamc - aasin(P->ctx, .5 * (F - 1. / F) * tan(gamma0)) / Q->B;
+    } else if (Q->sphericalTwoPoint) {
+        // The two points define a great circle. Compute its normal by
+        // crossing their unit vectors in a frame whose prime meridian is
+        // halfway between the two longitudes. Orient the normal from the
+        // southern to the northern point so swapping the points has no effect.
+        const double halfDelta = 0.5 * adjlon(lam2 - lam1);
+        const double sign = phi2 > phi1 ? 1. : -1.;
+        const double nx = -sign * sin(phi1 + phi2) * sin(halfDelta);
+        const double ny = -sign * sin(phi2 - phi1) * cos(halfDelta);
+        const double nz = sign * cos(phi1) * cos(phi2) * sin(2 * halfDelta);
+        const double horizontal = hypot(nx, ny);
+        if (horizontal < EPS) {
+            proj_log_error(P, _("The two points must not be antipodal"));
+            return pj_default_destructor(P,
+                                         PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+        }
+
+        // Read the equator crossing and its azimuth directly from the
+        // normal, even when the first point lies on the equator.
+        P->lam0 = adjlon(lam1 + halfDelta + atan2(nx, -ny));
+        gamma0 = atan2(nz, horizontal);
+        gamma = alpha_c = aasin(P->ctx, D * sin(gamma0));
+        if (proj_errno(P) != 0) {
+            proj_log_error(P, _("Invalid value for lat_0: the great circle "
+                                "does not reach this latitude"));
+            return pj_default_destructor(P,
+                                         PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+        }
     } else {
         H = pow(pj_tsfn(phi1, sin(phi1), P->e), Q->B);
         L = pow(pj_tsfn(phi2, sin(phi2), P->e), Q->B);
@@ -284,6 +319,8 @@ PJ *PJ_PROJECTION(omerc) {
     Q->AB = Q->A * Q->B;
     if (no_off)
         Q->u_0 = 0;
+    else if (Q->sphericalTwoPoint)
+        Q->u_0 = Q->ArB * atan2(tan(P->phi0), cos(alpha_c));
     else {
         Q->u_0 = fabs(Q->ArB * atan(sqrt(D * D - 1.) / cos(alpha_c)));
         if (P->phi0 < 0.)
