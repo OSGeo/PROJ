@@ -60,6 +60,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -934,158 +935,155 @@ struct SortFunction {
         auto iterB = map.find(b.get());
         assert(iterB != map.end());
 
+        const auto &A = iterA->second;
+        const auto &B = iterB->second;
+
         // CAUTION: the order of the comparisons is extremely important
         // to get the intended result.
 
-        if (iterA->second.isPROJExportable_ &&
-            !iterB->second.isPROJExportable_) {
-            return true;
-        }
-        if (!iterA->second.isPROJExportable_ &&
-            iterB->second.isPROJExportable_) {
-            return false;
+        const auto CheckSymmetric = [&A,
+                                     &B](const auto &F) -> std::optional<bool> {
+            if (F(A, B))
+                return true;
+            if (F(B, A))
+                return false;
+            return {};
+        };
+
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.isPROJExportable_ && !Y.isPROJExportable_;
+            })) {
+            return *v;
         }
 
-        if (!iterA->second.isApprox_ && iterB->second.isApprox_) {
-            return true;
-        }
-        if (iterA->second.isApprox_ && !iterB->second.isApprox_) {
-            return false;
-        }
-
-        if (!iterA->second.hasBallparkVertical_ &&
-            iterB->second.hasBallparkVertical_) {
-            return true;
-        }
-        if (iterA->second.hasBallparkVertical_ &&
-            !iterB->second.hasBallparkVertical_) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return !X.isApprox_ && Y.isApprox_;
+            })) {
+            return *v;
         }
 
-        if (!iterA->second.isNullTransformation_ &&
-            iterB->second.isNullTransformation_) {
-            return true;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return !X.hasBallparkVertical_ && Y.hasBallparkVertical_;
+            })) {
+            return *v;
         }
-        if (iterA->second.isNullTransformation_ &&
-            !iterB->second.isNullTransformation_) {
-            return false;
-        }
+
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return !X.isNullTransformation_ && Y.isNullTransformation_;
+            }))
+            return *v;
 
         // Operations where grids are all available go before other
-        if (iterA->second.gridsAvailable_ && !iterB->second.gridsAvailable_) {
-            return true;
-        }
-        if (iterB->second.gridsAvailable_ && !iterA->second.gridsAvailable_) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.gridsAvailable_ && !Y.gridsAvailable_;
+            })) {
+            return *v;
         }
 
         // Operations where grids are all known in our DB go before other
-        if (iterA->second.gridsKnown_ && !iterB->second.gridsKnown_) {
-            return true;
-        }
-        if (iterB->second.gridsKnown_ && !iterA->second.gridsKnown_) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.gridsKnown_ && !Y.gridsKnown_;
+            })) {
+            return *v;
         }
 
         // Operations with known accuracy go before those with unknown accuracy
-        const double accuracyA = iterA->second.accuracy_;
-        const double accuracyB = iterB->second.accuracy_;
-        if (accuracyA >= 0 && accuracyB < 0) {
-            return true;
-        }
-        if (accuracyB >= 0 && accuracyA < 0) {
-            return false;
+        const double accuracyA = A.accuracy_;
+        const double accuracyB = B.accuracy_;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.accuracy_ >= 0 && Y.accuracy_ < 0;
+            })) {
+            return *v;
         }
 
         if (accuracyA < 0 && accuracyB < 0) {
             // unknown accuracy ? then prefer operations with grids, which
             // are likely to have best practical accuracy
-            if (iterA->second.hasGrids_ && !iterB->second.hasGrids_) {
-                return true;
-            }
-            if (!iterA->second.hasGrids_ && iterB->second.hasGrids_) {
-                return false;
+            if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                    return X.hasGrids_ && !Y.hasGrids_;
+                })) {
+                return *v;
             }
         }
 
         // Operations with larger non-zero area of use go before those with
         // lower one
-        const double areaA = iterA->second.area_;
-        const double areaB = iterB->second.area_;
+        const double areaA = A.area_;
+        const double areaB = B.area_;
         if (areaA > 0) {
-            if (areaA > areaB) {
-                return true;
-            }
-            if (areaA < areaB) {
-                return false;
+            if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                    return X.area_ > Y.area_;
+                })) {
+                return *v;
             }
         } else if (areaB > 0) {
             return false;
         }
 
         // Operations with better accuracy go before those with worse one
-        if (accuracyA >= 0 && accuracyA < accuracyB) {
-            return true;
-        }
-        if (accuracyB >= 0 && accuracyB < accuracyA) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.accuracy_ >= 0 && X.accuracy_ < Y.accuracy_;
+            })) {
+            return *v;
         }
 
         if (accuracyA >= 0 && accuracyA == accuracyB) {
             // same accuracy ? then prefer operations without grids
-            if (!iterA->second.hasGrids_ && iterB->second.hasGrids_) {
-                return true;
-            }
-            if (iterA->second.hasGrids_ && !iterB->second.hasGrids_) {
-                return false;
+            if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                    return !X.hasGrids_ && Y.hasGrids_;
+                })) {
+                return *v;
             }
         }
 
-        if (iterA->second.hasXYZGridshift_ && !iterB->second.hasXYZGridshift_) {
-            return true;
-        }
-        if (!iterA->second.hasXYZGridshift_ && iterB->second.hasXYZGridshift_) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.hasXYZGridshift_ && !Y.hasXYZGridshift_;
+            })) {
+            return *v;
         }
 
         // Follow recommendations of IOGP 373-07-7 to use ETRF2000 hub if
         // no direct Transformation
-        if (iterA->second.is_ETRS89_XXX_to_ETRS89_YYY_ &&
-            iterB->second.is_ETRS89_XXX_to_ETRS89_YYY_) {
-            if (iterA->second.uses_ETRF2000_ &&
-                !iterA->second.uses_ETRS89_to_ETRS89_XXX_generic_ &&
-                !iterB->second.uses_ETRF2000_ &&
-                iterB->second.uses_ETRS89_to_ETRS89_XXX_generic_)
-                return true;
-            if (iterB->second.uses_ETRF2000_ &&
-                !iterB->second.uses_ETRS89_to_ETRS89_XXX_generic_ &&
-                !iterA->second.uses_ETRF2000_ &&
-                iterA->second.uses_ETRS89_to_ETRS89_XXX_generic_)
-                return false;
+        if (A.is_ETRS89_XXX_to_ETRS89_YYY_ && B.is_ETRS89_XXX_to_ETRS89_YYY_) {
+
+            if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                    return X.uses_ETRF2000_ &&
+                           !X.uses_ETRS89_to_ETRS89_XXX_generic_ &&
+                           !Y.uses_ETRF2000_ &&
+                           Y.uses_ETRS89_to_ETRS89_XXX_generic_;
+                })) {
+                return *v;
+            }
         }
 
         // The less intermediate steps, the better
-        if (iterA->second.stepCount_ < iterB->second.stepCount_) {
-            return true;
-        }
-        if (iterB->second.stepCount_ < iterA->second.stepCount_) {
-            return false;
+        if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                return X.stepCount_ < Y.stepCount_;
+            })) {
+            return *v;
         }
 
         // Compare number of steps in PROJ pipeline, and prefer the ones
         // with less operations.
-        if (iterA->second.projStepCount_ != 0 &&
-            iterB->second.projStepCount_ != 0) {
-            if (iterA->second.projStepCount_ < iterB->second.projStepCount_) {
-                return true;
-            }
-            if (iterB->second.projStepCount_ < iterA->second.projStepCount_) {
-                return false;
+        if (A.projStepCount_ != 0 && B.projStepCount_ != 0) {
+            if (auto v = CheckSymmetric([](const auto &X, const auto &Y) {
+                    return X.projStepCount_ < Y.projStepCount_;
+                })) {
+                return *v;
             }
         }
 
         const auto &a_name = a->nameStr();
         const auto &b_name = b->nameStr();
+
+        const auto CheckSymmetricName =
+            [&a_name, &b_name](const auto &F) -> std::optional<bool> {
+            if (F(a_name, b_name))
+                return true;
+            if (F(b_name, a_name))
+                return false;
+            return {};
+        };
 
         // Make sure that
         // "Ballpark geographic offset from NAD83(CSRS)v6 to NAD83(CSRS)"
@@ -1129,11 +1127,10 @@ struct SortFunction {
         }
 
         // The shorter name, the better ?
-        if (a_name.size() < b_name.size()) {
-            return true;
-        }
-        if (b_name.size() < a_name.size()) {
-            return false;
+        if (auto v = CheckSymmetricName([](const auto &X, const auto &Y) {
+                return X.size() < Y.size();
+            })) {
+            return *v;
         }
 
         // Arbitrary final criterion. We actually return the greater element
@@ -1143,25 +1140,20 @@ struct SortFunction {
         // Except for French NTF (Paris) to NTF, where the (1) conversion
         // should be preferred because in the remarks of (2), it is mentioned
         // OGP prefers value from IGN Paris (code 1467)...
-        if (a_name.find("NTF (Paris) to NTF (1)") != std::string::npos &&
-            b_name.find("NTF (Paris) to NTF (2)") != std::string::npos) {
-            return true;
+        if (auto v = CheckSymmetricName([](const auto &X, const auto &Y) {
+                return X.find("NTF (Paris) to NTF (1)") != std::string::npos &&
+                       Y.find("NTF (Paris) to NTF (2)") != std::string::npos;
+            })) {
+            return *v;
         }
-        if (a_name.find("NTF (Paris) to NTF (2)") != std::string::npos &&
-            b_name.find("NTF (Paris) to NTF (1)") != std::string::npos) {
-            return false;
-        }
-        if (a_name.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") !=
-                std::string::npos &&
-            b_name.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") !=
-                std::string::npos) {
-            return true;
-        }
-        if (a_name.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") !=
-                std::string::npos &&
-            b_name.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") !=
-                std::string::npos) {
-            return false;
+
+        if (auto v = CheckSymmetricName([](const auto &X, const auto &Y) {
+                return X.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (1)") !=
+                           std::string::npos &&
+                       Y.find("NTF (Paris) to ETRS89-FRA [RGF93 v1] (2)") !=
+                           std::string::npos;
+            })) {
+            return *v;
         }
 
         return a_name > b_name;
