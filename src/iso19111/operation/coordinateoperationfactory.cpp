@@ -1054,7 +1054,7 @@ struct SortFunction {
             iterB->second.is_ETRS89_XXX_to_ETRS89_YYY_) {
             if (iterA->second.uses_ETRF2000_ &&
                 !iterA->second.uses_ETRS89_to_ETRS89_XXX_generic_ &&
-                !iterA->second.uses_ETRF2000_ &&
+                !iterB->second.uses_ETRF2000_ &&
                 iterB->second.uses_ETRS89_to_ETRS89_XXX_generic_)
                 return true;
             if (iterB->second.uses_ETRF2000_ &&
