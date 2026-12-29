@@ -868,6 +868,9 @@ CRSNNPtr CRS::alterId(const std::string &authName,
 
 static bool mustAxisOrderBeSwitchedForVisualizationInternal(
     const std::vector<cs::CoordinateSystemAxisNNPtr> &axisList) {
+    if (axisList.size() < 2)
+        return false;
+
     const auto &dir0 = axisList[0]->direction();
     const auto &dir1 = axisList[1]->direction();
     if (&dir0 == &cs::AxisDirection::NORTH &&
@@ -1144,6 +1147,10 @@ CRSNNPtr CRS::applyAxisOrderReversal(const char *nameSuffix) const {
     if (const DerivedProjectedCRS *derivedProjCRS =
             dynamic_cast<const DerivedProjectedCRS *>(this)) {
         const auto &axisList = derivedProjCRS->coordinateSystem()->axisList();
+        if (axisList.size() < 2) {
+            throw util::UnsupportedOperationException(
+                "axis order reversal not supported on a CRS with one axis");
+        }
         auto cs =
             axisList.size() == 2
                 ? cs::CartesianCS::create(util::PropertyMap(), axisList[1],
