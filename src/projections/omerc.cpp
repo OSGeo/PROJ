@@ -202,7 +202,7 @@ PJ *PJ_PROJECTION(omerc) {
     com = sqrt(P->one_es);
     if (Q->sphericalTwoPoint) {
         Q->A = P->k0;
-        Q->B = Q->E = 1.;
+        Q->B = Q->E = F = 1.;
         D = 1. / cos(P->phi0);
     } else if (fabs(P->phi0) > EPS) {
         sinph0 = sin(P->phi0);
