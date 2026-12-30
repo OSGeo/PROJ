@@ -159,7 +159,7 @@ static PJ *setup(PJ *P) {
 
         Q->apa = pj_authalic_lat_compute_coeffs(P->n);
         if (Q->apa == nullptr)
-            return pj_aea_destructor(P, 0);
+            return pj_aea_destructor(P, PROJ_ERR_OTHER /*ENOMEM*/);
         Q->qp = pj_authalic_lat_q(1.0, P);
         m1 = pj_msfn(sinphi, cosphi, P->es);
         ml1 = pj_authalic_lat_q(sinphi, P);
@@ -170,8 +170,13 @@ static PJ *setup(PJ *P) {
             cosphi = cos(Q->phi2);
             m2 = pj_msfn(sinphi, cosphi, P->es);
             ml2 = pj_authalic_lat_q(sinphi, P);
-            if (ml2 == ml1)
-                return pj_aea_destructor(P, 0);
+            if (ml2 == ml1) {
+                proj_log_error(P, _("Invalid value for lat_1 and lat_2: the "
+                                    "standard parallels are indistinguishable "
+                                    "in authalic latitude"));
+                return pj_aea_destructor(P,
+                                         PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+            }
 
             Q->n = (m1 * m1 - m2 * m2) / (ml2 - ml1);
             if (Q->n == 0) {

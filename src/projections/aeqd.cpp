@@ -278,7 +278,7 @@ PJ *PJ_PROJECTION(aeqd) {
         P->fwd = aeqd_s_forward;
     } else {
         if (!(Q->en = pj_enfn(P->n)))
-            return pj_default_destructor(P, 0);
+            return pj_default_destructor(P, PROJ_ERR_OTHER /*ENOMEM*/);
         if (pj_param(P->ctx, P->params, "bguam").i) {
             Q->M1 = pj_mlfn(P->phi0, Q->sinph0, Q->cosph0, Q->en);
             P->inv = e_guam_inv;

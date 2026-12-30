@@ -88,6 +88,11 @@ expect  failure errno invalid_op_illegal_arg_value
 operation +proj=aea +ellps=GRS80 +lat_2=900
 expect  failure errno invalid_op_illegal_arg_value
 
+# lat_1 and lat_2 both so close to the pole that their authalic latitudes are
+# the same double
+operation +proj=aea +ellps=GRS80 +lat_1=90 +lat_2=89.9999999
+expect  failure errno invalid_op_illegal_arg_value
+
 operation +proj=aea   +R=6400000    +lat_1=1 +lat_2=-1
 expect failure errno invalid_op_illegal_arg_value
 
@@ -4218,6 +4223,16 @@ accept  -200 100
 expect  -0.001790507 0.000895229
 accept  -200 -100
 expect  -0.001790479 -0.000895264
+
+-------------------------------------------------------------------------------
+# leac pins one standard parallel of the cone to a pole, +south picking which,
+# so a +lat_1 just short of that pole is degenerate in the same way
+-------------------------------------------------------------------------------
+operation +proj=leac +ellps=GRS80 +lat_1=89.9999999
+expect  failure errno invalid_op_illegal_arg_value
+
+operation +proj=leac +ellps=GRS80 +lat_1=-89.9999999 +south
+expect  failure errno invalid_op_illegal_arg_value
 
 
 ===============================================================================
