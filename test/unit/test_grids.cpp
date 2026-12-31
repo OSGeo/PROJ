@@ -134,8 +134,7 @@ TEST_F(GridTest, HorizontalShiftGridSet_ctable2_oversized_dimensions) {
     // an int. CTable2Grid::valueAt() indexes nodes with the int expression
     // y * m_width + x, which overflowed for such a grid.
     EXPECT_EQ(NS_PROJ::HorizontalShiftGridSet::open(
-                  m_ctxt,
-                  "tests/test_ctable2_grid_dimensions_overflow.ct2"),
+                  m_ctxt, "tests/test_ctable2_grid_dimensions_overflow.ct2"),
               nullptr);
 }
 
@@ -150,8 +149,8 @@ TEST_F(GridTest, HorizontalShiftGridSet_ctable2_north_extent) {
     const auto &extent = gridSet->grids()[0]->extentAndRes();
     EXPECT_EQ(extent.resX, 2 * extent.resY);
     EXPECT_NEAR(extent.north,
-                extent.south + (gridSet->grids()[0]->height() - 1) *
-                                   extent.resY,
+                extent.south +
+                    (gridSet->grids()[0]->height() - 1) * extent.resY,
                 1e-15);
 }
 
