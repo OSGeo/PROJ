@@ -91,7 +91,7 @@ PJ *PJ_PROJECTION(tmerczoned) {
         return tmerczoned_destructor(P, PROJ_ERR_INVALID_OP_MISSING_ARG);
     }
     Q->zoneWidth = pj_param(P->ctx, P->params, "dwidth").f * DEG_TO_RAD;
-    if (!(Q->zoneWidth > 0 && Q->zoneWidth <= 2 * M_PI)) {
+    if (Q->zoneWidth <= 0 || Q->zoneWidth > 2 * M_PI) {
         proj_log_error(P, _("Invalid value for width: it should be in "
                             "]0, 360] degrees."));
         return tmerczoned_destructor(P, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
