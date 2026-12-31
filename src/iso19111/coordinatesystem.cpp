@@ -1419,6 +1419,10 @@ OrdinalCS::OrdinalCS(const OrdinalCS &) = default;
 OrdinalCSNNPtr
 OrdinalCS::create(const util::PropertyMap &properties,
                   const std::vector<CoordinateSystemAxisNNPtr> &axisIn) {
+    if (axisIn.empty()) {
+        throw InvalidCoordinateSystem(
+            "An OrdinalCS must have at least one axis");
+    }
     auto cs(OrdinalCS::nn_make_shared<OrdinalCS>(axisIn));
     cs->setProperties(properties);
     return cs;

@@ -14767,6 +14767,22 @@ TEST(json_import, ellipsoid_errors) {
 
 // ---------------------------------------------------------------------------
 
+TEST(json_import, ordinal_cs_without_axis) {
+    // An ordinal CS with an empty axis list used to be accepted, and
+    // exporting the resulting CRS to WKT1 then crashed.
+    EXPECT_THROW(
+        createFromUserInput(
+            "{ \"type\": \"EngineeringCRS\", \"name\": \"x\","
+            "  \"datum\": { \"type\": \"EngineeringDatum\","
+            "               \"name\": \"d\" },"
+            "  \"coordinate_system\": { \"subtype\": \"ordinal\","
+            "                           \"axis\": [] } }",
+            nullptr),
+        ParsingException);
+}
+
+// ---------------------------------------------------------------------------
+
 TEST(json_import, axis_with_meridian) {
     auto json = "{\n"
                 "  \"$schema\": \"foo\",\n"
