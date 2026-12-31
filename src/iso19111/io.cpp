@@ -7198,7 +7198,10 @@ CoordinateSystemNNPtr JSONParser::buildCS(const json &j) {
         throw ParsingException("Expected 2 or 3 axis");
     }
     if (subtype == OrdinalCS::WKT2_TYPE) {
-        return OrdinalCS::create(csMap, axisList);
+        if (axisCount >= 1) {
+            return OrdinalCS::create(csMap, axisList);
+        }
+        throw ParsingException("Expected at least 1 axis");
     }
     if (subtype == ParametricCS::WKT2_TYPE) {
         if (axisCount == 1) {
