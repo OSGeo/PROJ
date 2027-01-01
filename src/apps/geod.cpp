@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+#include <utility>
 
 #define MAXLINE 200
 #define MAX_PARGS 50
@@ -17,12 +18,13 @@ static int fullout = 0, /* output full set of geodesic values */
     pos_azi = 0,        /* output azimuths as positive values */
     inverse = 0;        /* != 0 then inverse geodesic */
 
+static bool longitude_first = false;
 static const char *oform = nullptr; /* output format for decimal degrees */
 static const char *osform = "%.3f"; /* output format for S */
 
 static char pline[50]; /* work string */
 static const char *usage =
-    "%s\nusage: %s [-afFIlptwW [args]] [+opt[=arg] ...] [file ...]\n";
+    "%s\nusage: %s [-acfFIlptwW [args]] [+opt[=arg] ...] [file ...]\n";
 
 static void printLL(double p, double l) {
     if (oform) {
@@ -64,6 +66,14 @@ do_geod(void) {
     printLL(phil, laml);
     putchar('\n');
 }
+
+static void readPoint(char *&s, double &latitude, double &longitude) {
+    latitude = dmstor(s, &s);
+    longitude = dmstor(s, &s);
+    if (longitude_first)
+        std::swap(latitude, longitude);
+}
+
 static void /* file processing function */
 process(FILE *fid) {
     char line[MAXLINE + 3], *s;
@@ -83,11 +93,9 @@ process(FILE *fid) {
             fputs(line, stdout);
             continue;
         }
-        phi1 = dmstor(s, &s);
-        lam1 = dmstor(s, &s);
+        readPoint(s, phi1, lam1);
         if (inverse) {
-            phi2 = dmstor(s, &s);
-            lam2 = dmstor(s, &s);
+            readPoint(s, phi2, lam2);
             geod_inv();
         } else {
             al12 = dmstor(s, &s);
@@ -191,6 +199,17 @@ int main(int argc, char **argv) {
                     break;
                 case 'a': /* output full set of values */
                     fullout = 1;
+                    continue;
+                case 'c': /* input longitude and latitude columns */
+                    if (--argc <= 0)
+                        goto noargument;
+                    ++argv;
+                    if (strcmp(*argv, "1,2") == 0)
+                        longitude_first = true;
+                    else if (strcmp(*argv, "2,1") == 0)
+                        longitude_first = false;
+                    else
+                        emess(1, "expected 1,2 or 2,1 for -c");
                     continue;
                 case 'I': /* alt. inverse spec. */
                     inverse = 1;

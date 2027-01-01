@@ -13,9 +13,9 @@ invgeod
 Synopsis
 ********
 
-    **geod** *+ellps=<ellispoid>* [**-afFIlptwW** [args]] [*+opt[=arg]* ...] file ...
+    **geod** *+ellps=<ellispoid>* [**-acfFIlptwW** [args]] [*+opt[=arg]* ...] file ...
 
-    **invgeod** *+ellps=<ellispoid>* [**-afFIlptwW** [args]] [*+opt[=arg]* ...] file ...
+    **invgeod** *+ellps=<ellispoid>* [**-acfFIlptwW** [args]] [*+opt[=arg]* ...] file ...
 
 Description
 ***********
@@ -47,6 +47,16 @@ The following command-line options can appear in any order:
 
     Latitude and longitudes of the initial and terminal points, forward and
     back azimuths and distance are output.
+
+.. option:: -c <lon,lat>
+
+    .. versionadded:: 9.10.0
+
+    Specify the positions of longitude and latitude within each input
+    coordinate pair. Use ``-c 1,2`` for longitude followed by latitude or
+    ``-c 2,1`` for the default latitude followed by longitude. In inverse
+    mode the order applies to both points. This option does not change
+    the order of the output.
 
 .. option:: -t<a>
 
@@ -110,13 +120,13 @@ the source of data to be transformed. A ``-`` will specify the
 location of processing standard input. If no files are specified,
 the input is assumed to be from stdin.
 
-For direct determinations input data must be in latitude, longitude,
-azimuth and distance order and output will be latitude,
-longitude and back azimuth of the terminus point. Latitude,
-longitude of the initial and terminus point are input for the
-inverse mode and respective forward and back azimuth from the
-initial and terminus points are output along with the distance
-between the points.
+By default, each input point consists of a latitude followed by a longitude.
+Use :option:`-c` to change this order.
+
+In direct mode, supply the initial point, azimuth and distance. The output
+gives the latitude, longitude and back azimuth of the terminus point.
+In inverse mode, supply the initial and terminus points. The output gives
+the forward azimuth, back azimuth and distance between the points.
 
 Input geographic coordinates (latitude and longitude) and
 azimuthal data must be in decimal degrees or DMS format and
@@ -169,6 +179,14 @@ which gives the results:
 
 where the first two values are the azimuth from Boston to Portland,
 the back azimuth from Portland to Boston followed by the distance.
+
+With longitude first at both points, the equivalent command is:
+
+.. code-block:: console
+
+    geod +ellps=clrk66 -I -c 1,2 +units=us-mi <<EOF
+    71d07'W 42d15'N 123d41'W 45d31'N
+    EOF
 
 An example of forward geodesic use is to use the Boston location
 and determine Portland's location by azimuth and distance:
