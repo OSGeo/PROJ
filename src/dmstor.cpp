@@ -118,8 +118,7 @@ double dmstor_ctx(PJ_CONTEXT *ctx, const char *is, char **rs) {
     if (*s && (p = strchr(sym, *s))) {
         const int hemisphere_sign = (p - sym) >= 4 ? '-' : '+';
         if (explicit_sign && hemisphere_sign != sign) {
-            proj_context_errno_set(ctx,
-                                   PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+            proj_context_errno_set(ctx, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
             return HUGE_VAL;
         }
         sign = hemisphere_sign;
