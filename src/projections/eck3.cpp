@@ -29,14 +29,28 @@ static PJ_XY eck3_s_forward(PJ_LP lp, PJ *P) { /* Spheroidal, forward */
 static PJ_LP eck3_s_inverse(PJ_XY xy, PJ *P) { /* Spheroidal, inverse */
     PJ_LP lp = {0.0, 0.0};
     struct pj_opaque *Q = static_cast<struct pj_opaque *>(P->opaque);
-    double denominator;
+    bool valid = false;
 
     lp.phi = xy.y / Q->C_y;
-    denominator = (Q->C_x * (Q->A + asqrt(1. - Q->B * lp.phi * lp.phi)));
-    if (denominator == 0.0)
-        lp.lam = HUGE_VAL;
-    else
-        lp.lam = xy.x / denominator;
+    if (fabs(lp.phi) <= M_HALFPI + 1e-10) {
+        double denominator =
+            Q->C_x * (Q->A + asqrt(1. - Q->B * lp.phi * lp.phi));
+        if (fabs(lp.phi) > M_HALFPI)
+            lp.phi = lp.phi < 0.0 ? -M_HALFPI : M_HALFPI;
+
+        if (denominator != 0.0) {
+            lp.lam = xy.x / denominator;
+            if (P->over || fabs(lp.lam) <= M_PI + 1e-10) {
+                if (!P->over && fabs(lp.lam) > M_PI)
+                    lp.lam = lp.lam < 0.0 ? -M_PI : M_PI;
+                valid = true;
+            }
+        }
+    }
+
+    if (!valid)
+        proj_errno_set(P, PROJ_ERR_COORD_TRANSFM_OUTSIDE_PROJECTION_DOMAIN);
+
     return lp;
 }
 
