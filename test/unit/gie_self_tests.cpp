@@ -479,6 +479,18 @@ TEST(gie, info_functions) {
                             "46'27\"E",
                             NULL),
                 1e-7);
+    // A hemisphere letter must not silently override a conflicting sign,
+    // and a lone sign/hemisphere is not a zero angle.
+    EXPECT_EQ(proj_dmstor("-1N", NULL), HUGE_VAL);
+    EXPECT_EQ(proj_dmstor("+1S", NULL), HUGE_VAL);
+    EXPECT_NEAR(-1.0 * DEG_TO_RAD, proj_dmstor("-1S", NULL), 1e-12);
+    EXPECT_NEAR(1.0 * DEG_TO_RAD, proj_dmstor("+1N", NULL), 1e-12);
+    for (const char *bad : {"S", "N", "-", "+"}) {
+        char *rs = nullptr;
+        EXPECT_EQ(proj_dmstor(bad, &rs), 0.0);
+        EXPECT_EQ(rs, bad);
+    }
+
 }
 
 // ---------------------------------------------------------------------------
