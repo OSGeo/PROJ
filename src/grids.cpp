@@ -2035,8 +2035,18 @@ CTable2Grid *CTable2Grid::open(PJ_CONTEXT *ctx, std::unique_ptr<File> fp,
                                PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID);
         return nullptr;
     }
+    // valueAt() computes the node index with the int expression
+    // y * m_width + x, so the node count must fit in an int, as in
+    // NTv1Grid::open().
+    if (static_cast<int64_t>(width) * height > INT_MAX) {
+        pj_log(ctx, PJ_LOG_ERROR, _("Invalid grid dimensions for %s"),
+               filename.c_str());
+        proj_context_errno_set(ctx,
+                               PROJ_ERR_INVALID_OP_FILE_NOT_FOUND_OR_INVALID);
+        return nullptr;
+    }
     extent.east = extent.west + (width - 1) * extent.resX;
-    extent.north = extent.south + (height - 1) * extent.resX;
+    extent.north = extent.south + (height - 1) * extent.resY;
     extent.computeInvRes();
 
     return new CTable2Grid(ctx, std::move(fp), filename, width, height, extent);

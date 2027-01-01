@@ -129,6 +129,33 @@ TEST_F(GridTest, HorizontalShiftGridSet_ntv1_oversized_dimensions) {
 
 // ---------------------------------------------------------------------------
 
+TEST_F(GridTest, HorizontalShiftGridSet_ctable2_oversized_dimensions) {
+    // The header declares 50000x60000 nodes, whose count does not fit in
+    // an int. CTable2Grid::valueAt() indexes nodes with the int expression
+    // y * m_width + x, which overflowed for such a grid.
+    EXPECT_EQ(NS_PROJ::HorizontalShiftGridSet::open(
+                  m_ctxt, "tests/test_ctable2_grid_dimensions_overflow.ct2"),
+              nullptr);
+}
+
+// ---------------------------------------------------------------------------
+
+TEST_F(GridTest, HorizontalShiftGridSet_ctable2_north_extent) {
+    // This grid has resX = 2 * resY. Its north extent used to be computed
+    // with resX instead of resY, doubling the latitude span.
+    auto gridSet = NS_PROJ::HorizontalShiftGridSet::open(
+        m_ctxt, "tests/nkgrf03vel_realigned_xy_extract.ct2");
+    ASSERT_NE(gridSet, nullptr);
+    const auto &extent = gridSet->grids()[0]->extentAndRes();
+    EXPECT_EQ(extent.resX, 2 * extent.resY);
+    EXPECT_NEAR(extent.north,
+                extent.south +
+                    (gridSet->grids()[0]->height() - 1) * extent.resY,
+                1e-15);
+}
+
+// ---------------------------------------------------------------------------
+
 TEST_F(GridTest, GenericShiftGridSet_null) {
     auto gridSet = NS_PROJ::GenericShiftGridSet::open(m_ctxt, "null");
     ASSERT_NE(gridSet, nullptr);
