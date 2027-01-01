@@ -5504,6 +5504,61 @@ expect  failure errno coord_transfm_outside_projection_domain
 
 
 
+# Two-point spherical Oblique Mercator with the first point on the equator
+# (ESRI:53025, issue #4424). The great circle crosses the equator at (0, 0)
+# with azimuth atan(1/2). Expected coordinates from rotating the sphere into
+# the great circle's frame, applying Mercator and rectifying at latitude 40.
+-------------------------------------------------------------------------------
+operation +proj=omerc +R=6371000 +lat_0=40 +lat_1=0 +lon_1=0 +lat_2=60 +lon_2=60
+-------------------------------------------------------------------------------
+tolerance 0.1 mm
+accept  12 55
+expect  -820463.328939493 1759185.241260750
+# At +/-90 degrees, the sign of the along-track angle depends on latitude.
+accept  90 -55
+expect  -1723168.832505568 -17379328.513352140
+accept  -90 55
+expect  -4241731.023925869 9083783.684830317
+direction inverse
+accept  -820463.328939493 1759185.241260750
+expect  12 55
+accept  -1723168.832505568 -17379328.513352140
+expect  90 -55
+
+# Swapping the defining points gives the same projection.
+-------------------------------------------------------------------------------
+operation +proj=omerc +R=6371000 +lat_0=40 +lat_1=60 +lon_1=60 +lat_2=0 +lon_2=0
+-------------------------------------------------------------------------------
+tolerance 0.1 mm
+accept  12 55
+expect  -820463.328939493 1759185.241260750
+
+# Close to the equator, with the two points straddling the antimeridian.
+-------------------------------------------------------------------------------
+operation +proj=omerc +R=6371000 +lat_0=40 +lat_1=0.000001 +lon_1=170 +lat_2=60 +lon_2=-130
+-------------------------------------------------------------------------------
+tolerance 0.1 mm
+accept  -178 55
+expect  -820463.305220429 1759185.236826373
+
+# The great circle cannot reach the requested projection centre.
+-------------------------------------------------------------------------------
+operation +proj=omerc +R=6371000 +lat_0=80 +lat_1=0 +lon_1=0 +lat_2=60 +lon_2=60
+-------------------------------------------------------------------------------
+expect  failure errno invalid_op_illegal_arg_value
+
+# Antipodal points cannot define a unique great circle.
+-------------------------------------------------------------------------------
+operation +proj=omerc +R=6371000 +lat_1=10 +lon_1=0 +lat_2=-10 +lon_2=180
+-------------------------------------------------------------------------------
+expect  failure errno invalid_op_illegal_arg_value
+
+# The restriction on lat_1 still applies on an ellipsoid.
+-------------------------------------------------------------------------------
+operation +proj=omerc +ellps=WGS84 +lat_0=40 +lat_1=0 +lon_1=0 +lat_2=60 +lon_2=60
+-------------------------------------------------------------------------------
+expect  failure errno invalid_op_illegal_arg_value
+
 # Direction North-East
 -------------------------------------------------------------------------------
 operation +proj=omerc   +a=6400000    +lat_0=45 +lat_1=45 +lat_2=45.00001 +lon_1=0 +lon_2=1e-5

@@ -192,7 +192,11 @@ Two point method
 
 .. option:: +lat_1=<value>
 
-    Latitude of first point.
+    Latitude of first point. On an ellipsoid, the first point must be
+    off the equator. On a sphere, either point may lie on the equator,
+    provided the two points have different latitudes and are not antipodal.
+    The great circle through them must reach the latitude given by
+    :option:`+lat_0`.
 
 .. option:: +lon_2=<value>
 
