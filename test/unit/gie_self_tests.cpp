@@ -490,7 +490,6 @@ TEST(gie, info_functions) {
         EXPECT_EQ(proj_dmstor(bad, &rs), 0.0);
         EXPECT_EQ(rs, bad);
     }
-
 }
 
 // ---------------------------------------------------------------------------
