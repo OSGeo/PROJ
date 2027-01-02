@@ -5,8 +5,10 @@ on:
       paths-ignore:
           - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -21,15 +23,42 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - platform: "macos-15-intel"
-            architecture: "x64"
-          - platform: "macos-15"
-            architecture: "arm64"
+        include: >-
+          ${{
+            (
+              github.event_name != 'pull_request' ||
+              (
+                contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                github.event.action != 'labeled'
+              )
+            )
+            && fromJSON('[
+              {"platform":"macos-15-intel","architecture":"x64"},
+              {"platform":"macos-15","architecture":"arm64"}
+            ]')
+            || (
+              (
+                github.event_name == 'pull_request' &&
+                github.event.action == 'labeled' &&
+                github.event.label.name == 'ci:full'
+              )
+              && fromJSON('[
+                {"platform":"macos-15-intel","architecture":"x64"}
+              ]')
+              || fromJSON('[
+                {"platform":"macos-15","architecture":"arm64"}
+              ]')
+            )
+          }}
 
     runs-on: ${{ matrix.platform }}
 
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+      }}
     steps:
 
       - uses: actions/checkout@v7.0.1

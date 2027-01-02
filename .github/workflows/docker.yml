@@ -8,6 +8,7 @@ on:
       tags:
           - '*'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
   workflow_dispatch:
@@ -28,13 +29,56 @@ jobs:
     strategy:
       matrix:
         container: ["proj"]
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runner: >-
+          ${{
+            (
+              github.event_name != 'pull_request' ||
+              (
+                contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                github.event.action != 'labeled'
+              )
+            )
+            && fromJSON('["ubuntu-24.04","ubuntu-24.04-arm"]')
+            || fromJSON('["ubuntu-24.04"]')
+          }}
         dockerfile: ["./Dockerfile"]
-        include:
-          - container: "proj-docs"
-            dockerfile: "./docs/docbuild/Dockerfile"
-            runner: "ubuntu-24.04"
+        include: >-
+          ${{
+            (
+              github.event_name != 'pull_request' ||
+              (
+                contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                github.event.action != 'labeled'
+              )
+            )
+            && fromJSON('[{"container":"proj-docs","dockerfile":"./docs/docbuild/Dockerfile","runner":"ubuntu-24.04"}]')
+            || (
+              (
+                github.event_name == 'pull_request' &&
+                github.event.action == 'labeled' &&
+                github.event.label.name == 'ci:full'
+              )
+              && fromJSON('[{"container":"proj","runner":"ubuntu-24.04-arm","dockerfile":"./Dockerfile"},{"container":"proj-docs","dockerfile":"./docs/docbuild/Dockerfile","runner":"ubuntu-24.04"}]')
+              || fromJSON('[]')
+            )
+          }}
+        exclude: >-
+          ${{
+            (
+              github.event_name == 'pull_request' &&
+              github.event.action == 'labeled' &&
+              github.event.label.name == 'ci:full'
+            )
+            && fromJSON('[{"container":"proj","runner":"ubuntu-24.04"}]')
+            || fromJSON('[]')
+          }}
     runs-on: ${{ matrix.runner }}
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+      }}
     permissions:
       contents: read
       packages: write
@@ -188,6 +232,12 @@ jobs:
       attestations: write
       id-token: write
     runs-on: ubuntu-latest
+    if: >-
+      ${{
+        github.event_name != 'pull_request' &&
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]')
+      }}
     env:
       PUSH_PACKAGES: ${{ github.repository_owner == 'OSGeo' && github.event_name != 'pull_request' }}
     needs: containers

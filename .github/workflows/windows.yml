@@ -5,8 +5,10 @@ on:
       paths-ignore:
           - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
       paths-ignore:
           - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -19,13 +21,47 @@ jobs:
 
   MSVC:
     runs-on: windows-latest
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+      }}
 
     strategy:
         fail-fast: false
         matrix:
-            BUILD_SHARED_LIBS: [ON, OFF]
-            BUILD_TYPE: [Release, Debug]
+            include: >-
+                ${{
+                  (
+                    github.event_name != 'pull_request' ||
+                    (
+                      contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+                      github.event.action != 'labeled'
+                    )
+                  )
+                  && fromJSON('[
+                    {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Release"},
+                    {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Debug"},
+                    {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Release"},
+                    {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Debug"}
+                  ]')
+                  || (
+                    (
+                      github.event_name == 'pull_request' &&
+                      github.event.action == 'labeled' &&
+                      github.event.label.name == 'ci:full'
+                    )
+                    && fromJSON('[
+                      {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Debug"},
+                      {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Release"},
+                      {"BUILD_SHARED_LIBS":"OFF","BUILD_TYPE":"Debug"}
+                    ]')
+                    || fromJSON('[
+                      {"BUILD_SHARED_LIBS":"ON","BUILD_TYPE":"Release"}
+                    ]')
+                  )
+                }}
 
     env:
         ARCH: x64
@@ -121,7 +157,18 @@ jobs:
 
   MSYS2:
     runs-on: windows-latest
-    if: "!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]')"
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (
+          github.event_name != 'pull_request' ||
+          (
+            contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+            (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+          )
+        )
+      }}
 
     defaults:
       run:
@@ -130,7 +177,7 @@ jobs:
     strategy:
         fail-fast: false
         matrix:
-            BUILD_SHARED_LIBS: [ON, OFF]
+            BUILD_SHARED_LIBS: ['ON', 'OFF']
 
     env:
         BUILD_SHARED_LIBS: ${{ matrix.BUILD_SHARED_LIBS }}
@@ -154,18 +201,18 @@ jobs:
 
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install:  >-
             git
             make
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ccache
-            mingw-w64-x86_64-curl
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-libtiff
-            mingw-w64-x86_64-python-yaml
-            mingw-w64-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-curl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-libtiff
+            mingw-w64-ucrt-x86_64-python-yaml
+            mingw-w64-ucrt-x86_64-sqlite3
 
       - name: First build with EMBED_RESOURCE_FILES=ON and USE_ONLY_EMBEDDED_RESOURCE_FILES=ON
         run: |
@@ -183,7 +230,7 @@ jobs:
               -D USE_CCACHE=ON \
               -D PROJ_DB_CACHE_DIR=$HOME/.ccache \
               -D CMAKE_UNITY_BUILD=ON \
-              -D Python_ROOT_DIR=/mingw64 \
+              -D Python_ROOT_DIR=/ucrt64 \
               -D CMAKE_CXX_STANDARD=20 \
               -D EMBED_RESOURCE_FILES=ON \
               -D USE_ONLY_EMBEDDED_RESOURCE_FILES=ON \
@@ -203,7 +250,7 @@ jobs:
               -D USE_CCACHE=ON \
               -D PROJ_DB_CACHE_DIR=$HOME/.ccache \
               -D CMAKE_UNITY_BUILD=ON \
-              -D Python_ROOT_DIR=/mingw64 \
+              -D Python_ROOT_DIR=/ucrt64 \
               -D CMAKE_CXX_STANDARD=20 \
               -D EMBED_RESOURCE_FILES=OFF \
               -D USE_ONLY_EMBEDDED_RESOURCE_FILES=OFF \

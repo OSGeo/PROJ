@@ -2,7 +2,13 @@ name: "CodeQL"
 
 on:
   push:
+      paths-ignore:
+          - 'docs/**'
   pull_request:
+      types: [opened, synchronize, reopened, labeled]
+      paths-ignore:
+          - 'docs/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -21,6 +27,18 @@ jobs:
     # Consider using larger runners for possible analysis time improvements.
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     timeout-minutes: ${{ (matrix.language == 'swift' && 120) || 360 }}
+    if: >-
+      ${{
+        !contains(github.event.head_commit.message, '[ci skip]') &&
+        !contains(github.event.head_commit.message, '[skip ci]') &&
+        (
+          github.event_name != 'pull_request' ||
+          (
+            contains(github.event.pull_request.labels.*.name, 'ci:full') &&
+            (github.event.action != 'labeled' || github.event.label.name == 'ci:full')
+          )
+        )
+      }}
     permissions:
       actions: read
       contents: read
