@@ -99,6 +99,8 @@ if objdump -TC "lib/libproj.so" | grep "elf64-x86-64">/dev/null; then
     cat $TRAVIS_BUILD_DIR/scripts/reference_exported_symbols.txt | sort > /tmp/reference_exported_symbols.txt
     $TRAVIS_BUILD_DIR/scripts/dump_exported_symbols.sh lib/libproj.so | sort > /tmp/got_symbols.txt
     diff -u /tmp/reference_exported_symbols.txt /tmp/got_symbols.txt || (echo "Difference(s) found in exported symbols. If intended, refresh scripts/reference_exported_symbols.txt with 'scripts/dump_exported_symbols.sh lib/libproj.so > scripts/reference_exported_symbols.txt'"; exit 1)
+    echo "Checking src/proj_symbol_rename.h..."
+    $TRAVIS_BUILD_DIR/scripts/check_proj_symbol_rename.sh lib/libproj.so || exit 1
 fi
 fi
 
