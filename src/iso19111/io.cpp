@@ -12901,8 +12901,9 @@ PROJStringParser::createFromPROJString(const std::string &projString) {
 
     if (!valid) {
         const int l_errno = proj_context_errno(pj_context);
+        const char *l_errstr = proj_context_errno_string(pj_context, l_errno);
         std::string msg("Error " + toString(l_errno) + " (" +
-                        proj_errno_string(l_errno) + ")");
+                        (l_errstr ? l_errstr : "no error message") + ")");
         if (!logger.msg.empty()) {
             msg += ": ";
             msg += logger.msg;
