@@ -79,7 +79,7 @@ char *rtodms(char *s, size_t sizeof_s, double r, int pos, int neg) {
         }
         if (suffix_len > strlen(ss))
             return s;
-        for (q = p = ss + strlen(ss) - suffix_len; *p == '0'; --p)
+        for (q = p = ss + strlen(ss) - suffix_len; p > ss && *p == '0'; --p)
             ;
         if (*p != '.')
             ++p;
