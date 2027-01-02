@@ -65,6 +65,15 @@ Vertical world map editions via :ref:`ob_tran`::
     # Northern Hemisphere vertical edition (center 30°W, 60°N; cut through 60°S)
     +proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=30 +lon_0=60 +R=6371000 +axis=seu
 
+.. figure:: ./images/edpp_vertical.png
+   :width: 350 px
+   :align: center
+   :alt:   Equal-Difference Parallel Polyconical vertical world map
+
+   Southern Hemisphere vertical edition:
+   ``+proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=105 +lon_0=165 +axis=seu``
+   (rendered via the equivalent :ref:`affine` 90° plane rotation).
+
 Parameters
 ################################################################################
 
