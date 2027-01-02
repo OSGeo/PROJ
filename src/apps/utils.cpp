@@ -32,29 +32,37 @@
 #include <string.h>
 
 bool validate_form_string_for_numbers(const char *formatString) {
-    /* Only accepts '%[+]?[number]?[.]?[number]?[e|E|f|F|g|G]' */
-    bool valid = true;
-    if (formatString[0] != '%')
-        valid = false;
-    else {
-        const auto oformLen = strlen(formatString);
-        for (int i = 1; i < static_cast<int>(oformLen) - 1; i++) {
-            if (!(formatString[i] == '.' || formatString[i] == '+' ||
-                  (formatString[i] >= '0' && formatString[i] <= '9'))) {
-                valid = false;
-                break;
+    /* Only accepts '%[+]?[number]?[.]?[number]?[e|E|f|F|g|G]', with the
+       width and precision limits applied by limited_fprintf_for_number(). */
+    const char *ptr = formatString;
+    if (*ptr != '%') {
+        return false;
+    }
+    ++ptr;
+    if (*ptr == '+') {
+        ++ptr;
+    }
+    for (int part = 0; part < 2; ++part) {
+        int value = 0;
+        while (*ptr >= '0' && *ptr <= '9') {
+            value = value * 10 + (*ptr - '0');
+            if (value > 1000) {
+                return false;
             }
+            ++ptr;
         }
-        if (valid) {
-            valid = formatString[oformLen - 1] == 'e' ||
-                    formatString[oformLen - 1] == 'E' ||
-                    formatString[oformLen - 1] == 'f' ||
-                    formatString[oformLen - 1] == 'F' ||
-                    formatString[oformLen - 1] == 'g' ||
-                    formatString[oformLen - 1] == 'G';
+        if (part == 0 && *ptr == '.') {
+            ++ptr;
+        } else {
+            break;
         }
     }
-    return valid;
+    if (!(*ptr == 'e' || *ptr == 'E' || *ptr == 'f' || *ptr == 'F' ||
+          *ptr == 'g' || *ptr == 'G')) {
+        return false;
+    }
+    ++ptr;
+    return *ptr == '\0';
 }
 
 // Some older versions of mingw_w64 do not support the F formatter
