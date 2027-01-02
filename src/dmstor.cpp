@@ -52,14 +52,19 @@ double dmstor_ctx(PJ_CONTEXT *ctx, const char *is, char **rs) {
         *s++ = *p++;
     *s = '\0';
     int sign = *(s = work);
-    if (sign == '+' || sign == '-')
+    const bool explicit_sign = (sign == '+' || sign == '-');
+    if (explicit_sign)
         s++;
     else
         sign = '+';
     v = 0.;
+    bool have_number = false;
     for (nl = 0; nl < 3; nl = n + 1) {
         if (!(isdigit(static_cast<unsigned char>(*s)) || *s == '.'))
             break;
+        if (isdigit(static_cast<unsigned char>(*s)) ||
+            isdigit(static_cast<unsigned char>(s[1])))
+            have_number = true;
         if ((tv = proj_strtod(s, &s)) == HUGE_VAL)
             return tv;
         int adv = 1;
@@ -102,9 +107,21 @@ double dmstor_ctx(PJ_CONTEXT *ctx, const char *is, char **rs) {
         v += tv * vm[n];
         s += adv;
     }
+    if (!have_number) {
+        /* No digits at all: like strtod(), consume nothing. In particular a
+         * lone sign or hemisphere letter is not a zero angle. */
+        if (rs)
+            *rs = (char *)is;
+        return 0.;
+    }
     /* postfix sign */
     if (*s && (p = strchr(sym, *s))) {
-        sign = (p - sym) >= 4 ? '-' : '+';
+        const int hemisphere_sign = (p - sym) >= 4 ? '-' : '+';
+        if (explicit_sign && hemisphere_sign != sign) {
+            proj_context_errno_set(ctx, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+            return HUGE_VAL;
+        }
+        sign = hemisphere_sign;
         ++s;
     }
     if (sign == '-')
