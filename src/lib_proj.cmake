@@ -93,6 +93,7 @@ set(SRC_LIBPROJ_PROJECTIONS
   projections/eck3.cpp
   projections/eck4.cpp
   projections/eck5.cpp
+  projections/edpp.cpp
   projections/fahey.cpp
   projections/fouc_s.cpp
   projections/gins8.cpp

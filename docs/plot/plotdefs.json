@@ -396,6 +396,29 @@
         "type": "poly"
     },
     {
+        "filename": "edpp.png",
+        "latmax": 90,
+        "latmin": -90,
+        "lonmax": 180,
+        "lonmin": -180,
+        "name": "edpp",
+        "projstring": "+proj=edpp",
+        "res": "low",
+        "type": "poly"
+    },
+    {
+        "filename": "edpp_vertical.png",
+        "latmax": 90,
+        "latmin": -90,
+        "lonmax": 180,
+        "lonmin": -180,
+        "name": "edpp_vertical",
+        "projstring": "+proj=pipeline +step +proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=105 +lon_0=165 +step +proj=affine +s11=0 +s12=-1 +s21=1 +s22=0",
+        "res": "low",
+        "type": "line",
+        "delta_cut": 1e6
+    },
+    {
         "filename": "eqc.png",
         "latmax": 90,
         "latmin": -90,

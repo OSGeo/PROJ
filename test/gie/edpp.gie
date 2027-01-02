@@ -1,0 +1,314 @@
+===============================================================================
+# Equal-Difference Parallel Polyconical Projection (edpp)
+# Normal aspect (East / West) and Oblique vertical editions (South / North)
+===============================================================================
+
+<gie-strict>
+
+-------------------------------------------------------------------------------
+# Normal aspect, East Hemisphere (central meridian 150E, R=6371000)
+-------------------------------------------------------------------------------
+operation +proj=edpp +lon_0=150 +R=6371000
+tolerance 0.1 mm
+direction forward
+# Origin (150E, 0)
+accept 150.000000 0.000000
+expect 0.0000000000 0.0000000000
+# Beijing
+accept 116.400000 39.900000
+expect -2947509.845756 4519014.860579
+# Tokyo
+accept 139.690000 35.690000
+expect -938208.193952 3979299.923543
+# Sydney
+accept 151.200000 -33.900000
+expect 110760.168364 -3771548.214031
+# NewYork
+accept -74.000000 40.700000
+expect 11185191.874968 5591990.690801
+# London
+accept 0.000000 51.500000
+expect -11296111.546031 7110178.312407
+# Brasilia
+accept -47.900000 -15.800000
+expect 14700815.686342 -2458700.706630
+
+direction inverse
+tolerance 1e-6
+# Origin (150E, 0)
+accept 0.000000 0.000000
+expect 150.000000 0.000000
+# Beijing
+accept -2947509.845756 4519014.860579
+expect 116.400000 39.900000
+# Tokyo
+accept -938208.193952 3979299.923543
+expect 139.690000 35.690000
+# Sydney
+accept 110760.168364 -3771548.214031
+expect 151.200000 -33.900000
+# NewYork
+accept 11185191.874968 5591990.690801
+expect -74.000000 40.700000
+# London
+accept -11296111.546031 7110178.312407
+expect 0.000000 51.500000
+# Brasilia
+accept 14700815.686342 -2458700.706630
+expect -47.900000 -15.800000
+
+direction forward
+tolerance 0.01 mm
+accept 150.000000 0.000000
+roundtrip 10
+accept 116.400000 39.900000
+roundtrip 10
+accept 139.690000 35.690000
+roundtrip 10
+accept 151.200000 -33.900000
+roundtrip 10
+accept -74.000000 40.700000
+roundtrip 10
+accept 0.000000 51.500000
+roundtrip 10
+accept -47.900000 -15.800000
+roundtrip 10
+
+-------------------------------------------------------------------------------
+# Normal aspect, West Hemisphere (central meridian 0, R=1)
+-------------------------------------------------------------------------------
+operation +proj=edpp +lon_0=0 +R=1
+tolerance 1e-9
+direction forward
+# Origin (0, 0)
+accept 0.000000 0.000000
+expect 0.0000000000 0.0000000000
+# Beijing
+accept 116.400000 39.900000
+expect 1.5285904004 0.8208541605
+# NewYork
+accept -74.000000 40.700000
+expect -0.9913789306 0.7647564561
+# Brasilia
+accept -47.900000 -15.800000
+expect -0.7256890102 -0.2857584362
+
+direction inverse
+tolerance 1e-6
+# Origin (0, 0)
+accept 0.000000 0.000000
+expect 0.0000000000 0.0000000000
+# Beijing
+accept 1.528590 0.820854
+expect 116.400000 39.900000
+# NewYork
+accept -0.991379 0.764756
+expect -74.000000 40.700000
+# Brasilia
+accept -0.725689 -0.285758
+expect -47.900000 -15.800000
+
+direction forward
+tolerance 0.01 mm
+accept 0.000000 0.000000
+roundtrip 10
+accept 116.400000 39.900000
+roundtrip 10
+accept -74.000000 40.700000
+roundtrip 10
+accept -47.900000 -15.800000
+roundtrip 10
+
+-------------------------------------------------------------------------------
+# South Vertical Edition (+proj=ob_tran +o_proj=edpp +axis=seu)
+-------------------------------------------------------------------------------
+operation +proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=105 +lon_0=165 +R=6371000 +axis=seu
+tolerance 0.1 mm
+direction forward
+# Center (75E, 15S)
+accept 75.000000 -15.000000
+expect 0.0000000000 0.0000000000
+# North Pole
+accept 0.000000 90.000000
+expect 0.000000 10025859.120809
+# South Pole
+accept 0.000000 -90.000000
+expect -0.000000 -7275909.190530
+# Beijing
+accept 116.400000 39.900000
+expect 3595601.683084 5733012.366930
+# Sydney
+accept 151.200000 -33.900000
+expect 6225894.623296 -4346874.584603
+# NewYork
+accept -74.000000 40.700000
+expect -3404765.185394 13382016.517255
+# Brasilia
+accept -47.900000 -15.800000
+expect -7186015.251144 -10231613.760675
+# Cairo
+accept 31.200000 30.000000
+expect -4271652.965952 4741268.962234
+# London
+accept 0.000000 51.500000
+expect -4612456.131593 8060497.215712
+
+direction inverse
+tolerance 1e-6
+# Center (75E, 15S)
+accept 0.000000 0.000000
+expect 75.000000 -15.000000
+# Beijing
+accept 3595601.683084 5733012.366930
+expect 116.400000 39.900000
+# Sydney
+accept 6225894.623296 -4346874.584603
+expect 151.200000 -33.900000
+# NewYork
+accept -3404765.185394 13382016.517255
+expect -74.000000 40.700000
+# Brasilia
+accept -7186015.251144 -10231613.760675
+expect -47.900000 -15.800000
+# Cairo
+accept -4271652.965952 4741268.962234
+expect 31.200000 30.000000
+# London
+accept -4612456.131593 8060497.215712
+expect 0.000000 51.500000
+
+direction forward
+tolerance 0.01 mm
+accept 75.000000 -15.000000
+roundtrip 10
+accept 116.400000 39.900000
+roundtrip 10
+accept 151.200000 -33.900000
+roundtrip 10
+accept -74.000000 40.700000
+roundtrip 10
+accept -47.900000 -15.800000
+roundtrip 10
+accept 31.200000 30.000000
+roundtrip 10
+accept 0.000000 51.500000
+roundtrip 10
+
+-------------------------------------------------------------------------------
+# South Vertical Edition (pipeline + affine)
+-------------------------------------------------------------------------------
+operation +proj=pipeline +step +proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=105 +lon_0=165 +R=6371000 +step +proj=affine +s11=0 +s12=-1 +s21=1 +s22=0
+tolerance 0.1 mm
+direction forward
+# Center (75E, 15S)
+accept 75.000000 -15.000000
+expect 0.0000000000 0.0000000000
+# North Pole
+accept 0.000000 90.000000
+expect 0.000000 10025859.120809
+# South Pole
+accept 0.000000 -90.000000
+expect -0.000000 -7275909.190530
+# Beijing
+accept 116.400000 39.900000
+expect 3595601.683084 5733012.366930
+# Sydney
+accept 151.200000 -33.900000
+expect 6225894.623296 -4346874.584603
+# NewYork
+accept -74.000000 40.700000
+expect -3404765.185394 13382016.517255
+
+direction inverse
+tolerance 1e-6
+# Center (75E, 15S)
+accept 0.000000 0.000000
+expect 75.000000 -15.000000
+# Beijing
+accept 3595601.683084 5733012.366930
+expect 116.400000 39.900000
+# Sydney
+accept 6225894.623296 -4346874.584603
+expect 151.200000 -33.900000
+# NewYork
+accept -3404765.185394 13382016.517255
+expect -74.000000 40.700000
+
+-------------------------------------------------------------------------------
+# North Vertical Edition (+proj=ob_tran +o_proj=edpp +axis=seu)
+-------------------------------------------------------------------------------
+operation +proj=ob_tran +o_proj=edpp +o_lat_p=0 +o_lon_p=30 +lon_0=60 +R=6371000 +axis=seu
+tolerance 0.1 mm
+direction forward
+# Center (30W, 60N)
+accept -30.000000 60.000000
+expect -0.000000 -0.000000
+# North Pole
+accept 0.000000 90.000000
+expect 0.000000 2979112.424469
+# South Pole
+accept 0.000000 -90.000000
+expect -0.000000 -13978912.145585
+# Beijing
+accept 116.400000 39.900000
+expect 3037329.623333 6917956.744571
+# Sydney
+accept 151.200000 -33.900000
+expect -152405.499252 14311127.854042
+# NewYork
+accept -74.000000 40.700000
+expect -3538837.102314 -920045.342667
+# Brasilia
+accept -47.900000 -15.800000
+expect -2093749.833063 -7252321.814412
+# Cairo
+accept 31.200000 30.000000
+expect 5530771.334242 -819023.184070
+
+direction inverse
+tolerance 1e-6
+# Center (30W, 60N)
+accept -0.000000 -0.000000
+expect -30.000000 60.000000
+# Beijing
+accept 3037329.623333 6917956.744571
+expect 116.400000 39.900000
+# Sydney
+accept -152405.499252 14311127.854042
+expect 151.200000 -33.900000
+# NewYork
+accept -3538837.102314 -920045.342667
+expect -74.000000 40.700000
+# Brasilia
+accept -2093749.833063 -7252321.814412
+expect -47.900000 -15.800000
+# Cairo
+accept 5530771.334242 -819023.184070
+expect 31.200000 30.000000
+
+direction forward
+tolerance 0.01 mm
+accept -30.000000 60.000000
+roundtrip 10
+accept 116.400000 39.900000
+roundtrip 10
+accept 151.200000 -33.900000
+roundtrip 10
+accept -74.000000 40.700000
+roundtrip 10
+accept -47.900000 -15.800000
+roundtrip 10
+accept 31.200000 30.000000
+roundtrip 10
+
+-------------------------------------------------------------------------------
+# Out-of-domain inverse check
+-------------------------------------------------------------------------------
+operation +proj=edpp +R=1
+direction inverse
+accept 10.0 10.0
+expect failure
+accept 0.0 5.0
+expect failure
+
+</gie-strict>
