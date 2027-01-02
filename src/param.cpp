@@ -1,5 +1,6 @@
 /* put parameters in linked list and retrieve */
 
+#include <cmath>
 #include <ctime>
 #include <ctype.h>
 #include <stddef.h>
@@ -187,9 +188,15 @@ PROJVALUE pj_param(PJ_CONTEXT *ctx, paralist *pl, const char *opt) {
             }
         }
         break;
-    case 'd': /* simple real input */
-        value.f = pj_atof(opt);
+    case 'd': { /* simple real input */
+        char *end = nullptr;
+        value.f = pj_strtod(opt, &end);
+        if (end == opt || *end != '\0' || !std::isfinite(value.f)) {
+            proj_context_errno_set(ctx, PROJ_ERR_INVALID_OP_ILLEGAL_ARG_VALUE);
+            value.f = 0.;
+        }
         break;
+    }
     case 'r': /* degrees input */
         value.f = dmstor_ctx(ctx, opt, nullptr);
         break;
@@ -223,15 +230,11 @@ double pj_parse_t_final(PJ *P) {
         return 0.0;
     }
 
-    double t_final = pj_param(P->ctx, P->params, "dt_final").f;
-    if (t_final != 0.0) {
-        return t_final;
-    }
-
-    /* Check if "now" was specified instead of a numeric value */
+    /* Check if "now" was specified instead of a numeric value. This must
+     * be done before parsing as a double, as "now" is not numeric. */
     const char *t_final_str = pj_param(P->ctx, P->params, "st_final").s;
     if (!t_final_str || strcmp("now", t_final_str) != 0) {
-        return 0.0;
+        return pj_param(P->ctx, P->params, "dt_final").f;
     }
 
     /* Calculate t_final from current time */
