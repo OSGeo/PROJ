@@ -396,6 +396,17 @@
         "type": "poly"
     },
     {
+        "filename": "edpp.png",
+        "latmax": 90,
+        "latmin": -90,
+        "lonmax": 180,
+        "lonmin": -180,
+        "name": "edpp",
+        "projstring": "+proj=edpp",
+        "res": "low",
+        "type": "poly"
+    },
+    {
         "filename": "eqc.png",
         "latmax": 90,
         "latmin": -90,

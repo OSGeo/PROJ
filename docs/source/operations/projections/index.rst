@@ -46,6 +46,7 @@ Projections map the spherical 3D space to a flat 2D space.
    eck4
    eck5
    eck6
+   edpp
    eqc
    eqdc
    eqearth
